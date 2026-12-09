@@ -279,6 +279,7 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
       )}
 
       {/* Table */}
+      <div style={{ position: "relative" }}>
       <div ref={scrollRef} style={{ overflowX: "auto", overflowY: "auto", maxHeight: "75vh", WebkitOverflowScrolling: "touch" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", minWidth: "520px" }}>
           <thead style={{ position: "sticky", top: 0, zIndex: 10, background: "#0f172a", boxShadow: "0 2px 4px rgba(0,0,0,0.5)" }}>
@@ -375,6 +376,8 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
             })}
           </tbody>
         </table>
+      </div>
+        <div data-html2canvas-ignore="true" aria-hidden="true" style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: "48px", background: "linear-gradient(to right, transparent, rgba(13,21,38,0.92))", display: "flex", alignItems: "center", justifyContent: "flex-end", paddingRight: "6px", color: "#22d3ee", fontSize: "22px", pointerEvents: "none" }}>›</div>
       </div>
 
       {/* Footer */}

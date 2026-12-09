@@ -34,7 +34,7 @@ import { BRT_OFFSET_MIN, getTideNow, formatCountdown, addDays, localNow } from '
 import { classifyToday } from '@/lib/tideQuality';
 import TideQualityBadge from '@/components/TideQualityBadge';
 import { notFound } from 'next/navigation';
-import type { BlogPost } from '@/lib/blog';
+import type { PostCard } from '@/lib/blog';
 import { useRecentPorts } from '@/hooks/useRecentPorts';
 import { ClientOnly } from '@/components/ClientOnly';
 import { exportTidePdf } from '@/lib/exportTidePdf';
@@ -50,7 +50,7 @@ function timeToMinutes(hora: string): number {
 interface PortPageContentProps {
   slug: string;
   portDescription: string;
-  blogPosts: BlogPost[];
+  blogPosts: PostCard[];
   blogStrategy: 'specific' | 'generic';
   /**
    * Data de "hoje" (formato en-CA, ex: 2026-08-06) calculada UMA VEZ no

@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import remarkGfm from 'remark-gfm';
-import { getPosts, getPost, getRelatedPosts } from '@/lib/blog';
+import { getPostIndex, getPost, getRelatedPosts } from '@/lib/blog';
 import { getPortBySlug } from '@/lib/ports';
 import { getStateSlug } from '@/lib/states';
 import NavBar from '@/components/NavBar';
@@ -13,7 +13,7 @@ interface Props {
 }
 
 export async function generateStaticParams() {
-  const posts = getPosts();
+  const posts = getPostIndex();
   return posts.map((p) => ({ slug: p.slug }));
 }
 

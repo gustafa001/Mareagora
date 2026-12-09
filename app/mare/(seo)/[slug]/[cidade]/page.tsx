@@ -12,20 +12,22 @@ import { portosConfig, categoryDefaults } from '@/data/porto-seo-config';
 import { AD_SLOTS } from '@/lib/adConfig';
 import AdSlot from '@/components/ads/AdSlot';
 import { getPostsByPort } from '@/lib/blog';
-import type { BlogPost } from '@/lib/blog';
 import { getPortoDescription } from '@/lib/porto-descriptions';
 import SchemaGenerator from '@/components/seo/SchemaGenerator';
 import { generateSEOContent, getSolunarPeriodos } from '@/lib/seo/content-generator';
 import { getSeaConditionsSummary } from '@/lib/seo/sea-conditions';
 import { getEventosDia, getEventosPacked } from '@/lib/mare';
 import { addDaysBR } from '@/lib/dateBR';
+import { refreshIntervalFor } from '@/lib/refreshInterval';
 import { BRT_OFFSET_MIN, localNow } from '@/lib/tideNow';
 import { calcFishingScore } from '@/lib/fishingScore';
 import SeoOverviewTicker from '@/components/SeoOverviewTicker';
 import TideHighlight from '@/components/TideHighlight';
 import TideOutlook from '@/components/TideOutlook';
 
-export const revalidate = 21600; // regenera a página a cada 6h (ISR), evita data congelada do build — reduzido de 1h p/ diminuir ISR Writes/CPU no free tier
+// Teto de 12 h (precisa ser literal). Nas páginas mais acessadas o fetch de ondas/vento
+// pede 6 h, e o Next usa o menor dos dois: ver lib/refreshInterval.ts.
+export const revalidate = 43200;
 
 export async function generateStaticParams() {
   return PORTS.map(port => ({
@@ -218,7 +220,7 @@ export default async function PortPage({ params }: { params: { slug: string, cid
   // já entregue a crawlers/bots de IA — sem depender de fetch client-side.
   // Em caso de falha (API fora do ar etc.), `sea` fica null e o gerador
   // cai para o texto genérico antigo, sem quebrar a página.
-  const seaData = await getSeaConditionsSummary(port.lat, port.lon, revalidate);
+  const seaData = await getSeaConditionsSummary(port.lat, port.lon, refreshIntervalFor(slug));
 
   // Score de pesca "agora" calculado no SERVIDOR, com as mesmas regras do
   // DailyScoreCard (lib/fishingScore.ts) e os dados de ondas/vento da hora

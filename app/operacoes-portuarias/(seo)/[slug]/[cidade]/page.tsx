@@ -9,7 +9,7 @@ import { getEventosPacked } from '@/lib/mare';
 import { addDaysBR } from '@/lib/dateBR';
 import { generateSEOContent } from '@/lib/seo/content-generator';
 
-export const revalidate = 21600; // regenera a página a cada 6h (ISR), evita data congelada do build — reduzido de 1h p/ diminuir ISR Writes/CPU no free tier
+export const revalidate = 43200; // 12 h: páginas pouco acessadas; maré e clima são recalculados no navegador
 
 /** Apenas portos comerciais/industriais fazem sentido para este dashboard.
  *  Praias que usam a maré de outro porto como referência (referencePortSlug)

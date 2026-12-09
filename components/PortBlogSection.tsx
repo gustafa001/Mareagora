@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import type { BlogPost } from '@/lib/blog';
+import type { PostCard } from '@/lib/blog';
 
 interface Props {
   portSlug: string;
   portName: string;
-  posts: BlogPost[];
+  posts: PostCard[];
   strategy?: 'specific' | 'generic';
 }
 

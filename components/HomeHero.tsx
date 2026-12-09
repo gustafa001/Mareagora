@@ -412,7 +412,7 @@ export default function HomeHero({ todayDate, todayEvents = [], conditions = nul
               <span>Detectando...</span>
             </>
           ) : (
-            <>📍 Usar minha localização</>
+            <>📍 Praia mais perto de mim</>
           )}
         </button>
 

@@ -10,8 +10,7 @@
  * amanhã, sempre no fuso de Brasília, e interpolamos entre o evento anterior
  * e o próximo de verdade (curva cossenoidal, mais fiel à maré real que reta).
  */
-import { getEventosDia } from '@/lib/mare';
-import type { Port } from '@/lib/ports';
+import { eventosDoDia, type RawEvento } from '@/lib/mareEventos';
 
 export interface TimelineEvent {
   hora: string;
@@ -120,24 +119,25 @@ export function computeTideNow(timeline: TimelineEvent[], nowMin: number): Omit<
   };
 }
 
-function timelineFor(port: Port, todayStr: string): TimelineEvent[] {
-  const byOffset: Record<number, any[]> = {};
-  for (const off of [-1, 0, 1, 2]) byOffset[off] = getEventosDia(port, addDays(todayStr, off));
+/** Linha do tempo de ontem a depois de amanhã; t = 0 é 00:00 de `todayStr`. */
+export function timelineFor(eventos: RawEvento[], todayStr: string): TimelineEvent[] {
+  const byOffset: Record<number, { hora: string; altura_m: number; tipo: 'high' | 'low' }[]> = {};
+  for (const off of [-1, 0, 1, 2]) byOffset[off] = eventosDoDia(eventos, addDays(todayStr, off));
   return buildTimeline(byOffset);
 }
 
-export function getTideNow(port: Port, now: Date): TideNow {
+export function getTideNow(eventos: RawEvento[], now: Date): TideNow {
   const { dateStr, minutes } = brtNow(now);
-  const tl = timelineFor(port, dateStr);
+  const tl = timelineFor(eventos, dateStr);
   return { ...computeTideNow(tl, minutes), todayStr: dateStr, nowMin: minutes };
 }
 
 /** Série para o mini-gráfico: de (agora − before) até (agora + after), em passos de `step` min. */
 export function getTideSeries(
-  port: Port, now: Date, before = 360, after = 1080, step = 30
+  eventos: RawEvento[], now: Date, before = 360, after = 1080, step = 30
 ): { points: { t: number; h: number }[]; nowIndexFraction: number } {
   const { dateStr, minutes } = brtNow(now);
-  const tl = timelineFor(port, dateStr);
+  const tl = timelineFor(eventos, dateStr);
   const points: { t: number; h: number }[] = [];
   for (let t = minutes - before; t <= minutes + after; t += step) {
     const h = heightAt(tl, t);

@@ -6,10 +6,16 @@ import { getTideForLocation } from '@/lib/tideRouter';
 import { getPortBySlug } from '@/lib/ports';
 import { getStateSlug } from '@/lib/states';
 import { getEventosDia } from '@/lib/mare';
+import { addDays } from '@/lib/tideNow';
 
 interface Props {
   params: { slug: string };
   searchParams: { cc?: string; lang?: string };
+}
+
+// Altura só decide quando o tipo não veio: em São Luís uma baixa passa de 0,8 m.
+function isHighTide(t: { altura_m: number; tipo?: string }): boolean {
+  return t.tipo ? t.tipo === 'high' : t.altura_m > 0.8;
 }
 
 export default async function TideWidget({ params, searchParams }: Props) {
@@ -19,6 +25,7 @@ export default async function TideWidget({ params, searchParams }: Props) {
 
   let name = '';
   let todayTides: { hora: string; altura_m: number; tipo?: string }[] = [];
+  let tomorrowTides: typeof todayTides = [];
   let lat = 0;
   let lon = 0;
   // Offset do local em minutos (Brasília = -180). Usar o relógio do servidor
@@ -36,8 +43,9 @@ export default async function TideWidget({ params, searchParams }: Props) {
     name = place.name;
     lat = place.lat;
     lon = place.lon;
-    const { dias } = await getTideForLocation({ lat, lon }, hoje, 1);
+    const { dias } = await getTideForLocation({ lat, lon }, hoje, 2);
     todayTides = dias[0]?.mares ?? [];
+    tomorrowTides = dias[1]?.mares ?? [];
   } else {
     // Try BR port
     const port = getPortBySlug(slug);
@@ -48,6 +56,7 @@ export default async function TideWidget({ params, searchParams }: Props) {
     lat = port.lat;
     lon = port.lon;
     todayTides = getEventosDia(port, hoje);
+    tomorrowTides = getEventosDia(port, addDays(hoje, 1));
   }
 
   const nowLocal = new Date(Date.now() + tzOffsetMin * 60000);
@@ -55,9 +64,9 @@ export default async function TideWidget({ params, searchParams }: Props) {
   const nextTide = todayTides.find(t => {
     const [h, m] = t.hora.split(':').map(Number);
     return h * 60 + m > nowMin;
-  }) ?? todayTides[0];
+  }) ?? tomorrowTides[0];
 
-  const isHigh = nextTide && (nextTide.tipo === 'high' || nextTide.altura_m > 0.8);
+  const isHigh = nextTide && isHighTide(nextTide);
   const tideLabel = lang === 'en'
     ? (isHigh ? 'High tide' : 'Low tide')
     : (isHigh ? 'Maré Alta' : 'Maré Baixa');
@@ -184,7 +193,7 @@ export default async function TideWidget({ params, searchParams }: Props) {
 
           <div className="tides-row">
             {todayTides.slice(0, 4).map((t, i) => {
-              const tHigh = t.tipo === 'high' || t.altura_m > 0.8;
+              const tHigh = isHighTide(t);
               return (
                 <div key={i} className="tide-item">
                   <div className="tide-item-label">{tHigh ? (lang === 'en' ? 'High' : 'Alta') : (lang === 'en' ? 'Low' : 'Baixa')}</div>

@@ -2,16 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import type { MareEvento } from '@/lib/mare';
-import { getTideStatus, tideAtMinute, type TideEvent } from '@/lib/tideUtils';
+import type { TideEvent } from '@/lib/tideUtils';
+import { brtNow, computeTideNow, formatEventTime, type TimelineEvent } from '@/lib/tideNow';
 import OpsCard from './OpsCard';
 import TideChart from '@/components/TideChart';
 
 interface TideStatusCardProps {
   todayTides: MareEvento[];
+  /** Ontem + hoje + amanhã (timelineFor) */
+  timeline: TimelineEvent[];
   onShowNextDays: () => void;
 }
 
-export default function TideStatusCard({ todayTides, onShowNextDays }: TideStatusCardProps) {
+export default function TideStatusCard({ todayTides, timeline, onShowNextDays }: TideStatusCardProps) {
   const [mounted, setMounted] = useState(false);
   const [currentMinute, setCurrentMinute] = useState<number | null>(null);
 
@@ -21,8 +24,7 @@ export default function TideStatusCard({ todayTides, onShowNextDays }: TideStatu
 
   useEffect(() => {
     const update = () => {
-      const now = new Date();
-      setCurrentMinute(now.getHours() * 60 + now.getMinutes());
+      setCurrentMinute(brtNow(new Date()).minutes);
     };
     update();
     const interval = setInterval(update, 60000);
@@ -37,18 +39,11 @@ export default function TideStatusCard({ todayTides, onShowNextDays }: TideStatu
     );
   }
 
-  const hasTime = currentMinute !== null;
-  const currentHeight = hasTime && todayTides.length ? tideAtMinute(currentMinute, todayTides as unknown as TideEvent[]) : null;
-  const { rising } = hasTime && todayTides.length
-    ? getTideStatus(currentMinute, todayTides as unknown as TideEvent[])
-    : { rising: true };
-
-  const nextHigh = hasTime
-    ? (todayTides.find(t => t.tipo === 'high' && timeToMin(t.hora) > currentMinute) ?? todayTides.find(t => t.tipo === 'high'))
-    : todayTides.find(t => t.tipo === 'high');
-  const nextLow = hasTime
-    ? (todayTides.find(t => t.tipo === 'low' && timeToMin(t.hora) > currentMinute) ?? todayTides.find(t => t.tipo === 'low'))
-    : todayTides.find(t => t.tipo === 'low');
+  const tideNow = currentMinute !== null ? computeTideNow(timeline, currentMinute) : null;
+  const currentHeight = tideNow?.height ?? null;
+  const rising = tideNow?.rising ?? null;
+  const nextHigh = tideNow?.nextHigh ?? null;
+  const nextLow = tideNow?.nextLow ?? null;
 
   return (
     <OpsCard title="Situação da Maré" icon="🌊" className="max-w-full overflow-hidden">
@@ -63,9 +58,9 @@ export default function TideStatusCard({ todayTides, onShowNextDays }: TideStatu
 
         <div className="flex sm:flex-col gap-4 sm:gap-3 sm:w-44 flex-wrap min-w-0">
           <Metric label="Agora" value={currentHeight !== null ? `${currentHeight.toFixed(2)}m` : '--'} accent="text-cyan-300" />
-          <Metric label="Tendência" value={rising ? '↑ Subindo' : '↓ Descendo'} accent={rising ? 'text-emerald-400' : 'text-orange-400'} />
-          <Metric label="Próx. Alta" value={nextHigh ? `${nextHigh.hora} · ${nextHigh.altura_m.toFixed(2)}m` : '--'} accent="text-cyan-300" />
-          <Metric label="Próx. Baixa" value={nextLow ? `${nextLow.hora} · ${nextLow.altura_m.toFixed(2)}m` : '--'} accent="text-orange-300" />
+          <Metric label="Tendência" value={rising === null ? '--' : rising ? '↑ Subindo' : '↓ Descendo'} accent={rising ? 'text-emerald-400' : 'text-orange-400'} />
+          <Metric label="Próx. Alta" value={nextHigh ? `${formatEventTime(nextHigh)} · ${nextHigh.altura_m.toFixed(2)}m` : '--'} accent="text-cyan-300" />
+          <Metric label="Próx. Baixa" value={nextLow ? `${formatEventTime(nextLow)} · ${nextLow.altura_m.toFixed(2)}m` : '--'} accent="text-orange-300" />
         </div>
       </div>
 
@@ -77,11 +72,6 @@ export default function TideStatusCard({ todayTides, onShowNextDays }: TideStatu
       </button>
     </OpsCard>
   );
-}
-
-function timeToMin(hora: string): number {
-  const [h, m] = hora.split(':').map(Number);
-  return h * 60 + m;
 }
 
 function Metric({ label, value, accent }: { label: string; value: string; accent: string }) {

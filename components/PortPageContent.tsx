@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { getPortBySlug, PORTS, haversineDistance } from '@/lib/ports';
-import { getEventosDia, getEventosAno, getEventosRange } from '@/lib/mare';
+import { eventosDoAno, eventosDoDia, eventosDoRange, unpackEventos } from '@/lib/mareEventos';
 import { portosConfig } from '@/data/porto-seo-config';
 import { AD_SLOTS } from '@/lib/adConfig';
 import AdSlot from '@/components/ads/AdSlot';
@@ -62,6 +62,8 @@ interface PortPageContentProps {
    * cliente nunca recalcula: não tem como divergir.
    */
   todayStr: string;
+  /** Marés só deste porto, compactadas no servidor (getEventosPacked). */
+  tideData: string;
   /**
    * Dados de ondas/vento já buscados no SERVIDOR (page.tsx), via
    * getSeaConditionsSummary. Passados como estado inicial para o
@@ -75,7 +77,7 @@ interface PortPageContentProps {
   highlight?: React.ReactNode;
 }
 
-export default function PortPageContent({ slug, portDescription, blogPosts, blogStrategy, todayStr, initialMarineHourly, initialWindHourly, highlight }: PortPageContentProps) {
+export default function PortPageContent({ slug, portDescription, blogPosts, blogStrategy, todayStr, tideData, initialMarineHourly, initialWindHourly, highlight }: PortPageContentProps) {
   const port = getPortBySlug(slug);
   if (!port) notFound();
 
@@ -115,10 +117,11 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
     ? liveNow.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
     : todayStr;
 
-  const todayTides = getEventosDia(port, todayEff);
-  const weekTides = getEventosRange(port, todayEff, 7);
   const ano = Number(todayEff.slice(0, 4));
-  const dataAno = getEventosAno(port, ano);
+  const eventos = useMemo(() => unpackEventos(tideData), [tideData]);
+  const todayTides = useMemo(() => eventosDoDia(eventos, todayEff), [eventos, todayEff]);
+  const weekTides = useMemo(() => eventosDoRange(eventos, todayEff, 7), [eventos, todayEff]);
+  const dataAno = useMemo(() => eventosDoAno(eventos, ano), [eventos, ano]);
 
   const currentTimeBR = liveNow
     ? liveNow.toLocaleTimeString('pt-BR', {
@@ -157,7 +160,7 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
 
   // Maré "agora" com ontem+hoje+amanhã (fuso de Brasília): corrige a altura e o
   // enchendo/vazando entre a última maré do dia e a primeira do dia seguinte.
-  const tideNow = liveNow ? getTideNow(port, liveNow) : null;
+  const tideNow = liveNow ? getTideNow(eventos, liveNow) : null;
   const nextHigh = tideNow?.nextHigh ?? null;
   const nextLow = tideNow?.nextLow ?? null;
 
@@ -174,7 +177,7 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
   const lastHigh = lastHighToday !== null
     ? lastHighToday
     : (currentMin !== null // só no cliente, nunca no SSR
-      ? ([...getEventosDia(port, addDays(todayEff, -1))]
+      ? ([...eventosDoDia(eventos, addDays(todayEff, -1))]
         .filter(t => t.tipo === 'high')
         .sort((a, b) => timeToMinutes(a.hora) - timeToMinutes(b.hora))
         .pop() ?? null)
@@ -340,7 +343,7 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
                 <div className="h-[300px] bg-white/5 rounded-2xl" />
               </div>
             }>
-              <TideWeekCard days={weekTides} />
+              <TideWeekCard days={weekTides} tideNow={tideNow} />
             </ClientOnly>
 
             <div className="my-8">

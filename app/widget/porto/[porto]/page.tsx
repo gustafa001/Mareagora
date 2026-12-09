@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation';
 import { getPortBySlug } from '@/lib/ports';
 import { getStateSlug } from '@/lib/states';
-import { getEventosDia } from '@/lib/mare';
-import { getNextHighAndLow } from '@/lib/tideUtils';
-import { formatHeight } from '@/lib/globalPreferences';
+import { getEventosPacked } from '@/lib/mare';
+import { unpackEventos } from '@/lib/mareEventos';
+import { addDays, brtNow, getTideNow } from '@/lib/tideNow';
 import WidgetCard from '@/components/WidgetCard';
 
 export const runtime = 'nodejs';
@@ -12,23 +12,17 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-function getBRTNow() {
-  const now = new Date();
-  return new Date(now.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
-}
-
 export default async function WidgetPortoPage({ params }: { params: { porto: string } }) {
   const port = getPortBySlug(params.porto);
   if (!port) notFound();
 
-  const brt = getBRTNow();
-  const todayStr = brt.toISOString().slice(0, 10);
-  const currentMin = brt.getHours() * 60 + brt.getMinutes();
+  const now = new Date();
+  const hoje = brtNow(now).dateStr;
+  // Inclui amanhã: depois da última maré do dia a próxima é a do dia seguinte.
+  const eventos = unpackEventos(getEventosPacked(port, addDays(hoje, -1), addDays(hoje, 2)));
+  const { nextHigh, nextLow } = getTideNow(eventos, now);
 
-  const todayTides = getEventosDia(port, todayStr);
-  const { nextHigh, nextLow } = getNextHighAndLow(todayTides, currentMin);
-
-  const updatedAt = brt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const updatedAt = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 
   return (
     <WidgetCard

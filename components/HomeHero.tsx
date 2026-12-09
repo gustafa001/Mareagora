@@ -1,12 +1,14 @@
 'use client';
 import { getStateSlug } from "@/lib/states";
 import { PORTS, getNearestPort, getPortBySlug, type Port } from '@/lib/ports';
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { AD_SLOTS } from '@/lib/adConfig';
 import AdSlot from '@/components/ads/AdSlot';
 import Link from 'next/link';
 import { getMoonAge, getMoonPhase } from '@/lib/tideUtils';
+import { unpackEventos } from '@/lib/mareEventos';
+import { usePortsTideEvents } from '@/hooks/usePortsTideEvents';
 import { getTideNow, getTideSeries, formatCountdown, formatEventTime } from '@/lib/tideNow';
 import { useRecentPorts } from '@/hooks/useRecentPorts';
 import { useFavoritePorts } from '@/hooks/useFavoritePorts';
@@ -41,11 +43,13 @@ interface HomeHeroProps {
   todayDate?: string;
   /** Marés do dia do porto de referência, calculadas no servidor (aparecem no HTML inicial). */
   todayEvents?: HomeHeroTideEvent[];
+  /** Marés do porto de referência compactadas (getEventosPacked), para o gauge ao vivo. */
+  referenceTideData: string;
   /** Condições atuais do mar (servidor, cache 1h). Ausente se a API falhar. */
   conditions?: HomeConditions | null;
 }
 
-export default function HomeHero({ todayDate, todayEvents = [], conditions = null }: HomeHeroProps) {
+export default function HomeHero({ todayDate, todayEvents = [], referenceTideData, conditions = null }: HomeHeroProps) {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -66,6 +70,7 @@ export default function HomeHero({ todayDate, todayEvents = [], conditions = nul
   const favoritePorts = favoriteSlugs
     .map(slug => getPortBySlug(slug))
     .filter((p): p is Port => !!p);
+  const favoriteEvents = usePortsTideEvents(favoritePorts);
 
   // ── Gauge de maré ao vivo (porto de referência: Santos) ──
   // liveNow só existe depois de montar no cliente (pós-hidratação) — evita
@@ -78,10 +83,11 @@ export default function HomeHero({ todayDate, todayEvents = [], conditions = nul
   }, []);
 
   const referencePort = getPortBySlug('porto-de-santos');
+  const referenceEvents = useMemo(() => unpackEventos(referenceTideData), [referenceTideData]);
   // getTideNow usa ontem+hoje+amanhã no fuso de Brasília: sem o bug de mostrar
   // a altura/horários da manhã depois da última maré do dia.
-  const tideNow = referencePort && liveNow ? getTideNow(referencePort, liveNow) : null;
-  const series = referencePort && liveNow ? getTideSeries(referencePort, liveNow) : null;
+  const tideNow = liveNow ? getTideNow(referenceEvents, liveNow) : null;
+  const series = liveNow ? getTideSeries(referenceEvents, liveNow) : null;
   const currentHeight = tideNow?.height ?? null;
   const isRising = tideNow?.rising ?? null;
   const nextHigh = tideNow?.nextHigh ?? null;
@@ -353,7 +359,8 @@ export default function HomeHero({ todayDate, todayEvents = [], conditions = nul
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {favoritePorts.map((port) => {
-                  const t = liveNow ? getTideNow(port, liveNow) : null;
+                  const eventos = favoriteEvents[port.slug];
+                  const t = liveNow && eventos ? getTideNow(eventos, liveNow) : null;
                   return (
                     <Link
                       key={port.slug}

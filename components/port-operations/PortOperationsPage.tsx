@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { notFound } from 'next/navigation';
 import NavBar from '@/components/NavBar';
 import { getPortBySlug } from '@/lib/ports';
-import { getEventosDia } from '@/lib/mare';
-import { getTideCoefficient, getMoonAge, tideAtMinute, type TideEvent } from '@/lib/tideUtils';
+import { eventosDoDia, unpackEventos } from '@/lib/mareEventos';
+import { addDays, brtNow, computeTideNow, timelineFor } from '@/lib/tideNow';
+import { getTideCoefficient, getMoonAge } from '@/lib/tideUtils';
 import {
   getPortOperationsConfig,
   buildOperationalPoints,
@@ -37,9 +38,11 @@ const DAY_LABELS = ['Hoje', 'Amanhã', 'Dia +2', 'Dia +3'];
 interface PortOperationsPageProps {
   slug: string;
   todayStr?: string;
+  /** Marés só deste porto, compactadas no servidor (getEventosPacked). */
+  tideData: string;
 }
 
-export default function PortOperationsPage({ slug, todayStr: todayStrProp }: PortOperationsPageProps) {
+export default function PortOperationsPage({ slug, todayStr: todayStrProp, tideData }: PortOperationsPageProps) {
   const port = getPortBySlug(slug);
   if (!port) notFound();
 
@@ -68,19 +71,23 @@ export default function PortOperationsPage({ slug, todayStr: todayStrProp }: Por
     return `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}-${String(prevDate.getDate()).padStart(2, '0')}`;
   }, [todayStr]);
 
-  const todayTides = useMemo(() => getEventosDia(port, todayStr), [port, todayStr]);
-  const yesterdayTides = useMemo(() => getEventosDia(port, yesterdayStr), [port, yesterdayStr]);
+  const eventos = useMemo(() => unpackEventos(tideData), [tideData]);
+  const todayTides = useMemo(() => eventosDoDia(eventos, todayStr), [eventos, todayStr]);
+  const yesterdayTides = useMemo(() => eventosDoDia(eventos, yesterdayStr), [eventos, yesterdayStr]);
+  // Ontem + hoje + amanhã: sem isso a altura ficava errada antes da primeira e
+  // depois da última maré do dia.
+  const timeline = useMemo(() => timelineFor(eventos, todayStr), [eventos, todayStr]);
 
   const now = nowState || new Date(todayStr + 'T12:00:00-03:00');
-  const nowMinute = now.getHours() * 60 + now.getMinutes();
+  const nowMinute = brtNow(now).minutes;
 
   const points = useMemo(
-    () => buildOperationalPoints(todayTides, todayStr, config, hourly ?? undefined),
-    [todayTides, todayStr, config, hourly]
+    () => buildOperationalPoints(timeline, todayStr, config, hourly ?? undefined),
+    [timeline, todayStr, config, hourly]
   );
   const windowSummary = useMemo(() => summarizeOperationalWindow(points, nowMinute), [points, nowMinute]);
 
-  const currentTideHeight = todayTides.length ? tideAtMinute(nowMinute, todayTides as unknown as TideEvent[]) : null;
+  const currentTideHeight = computeTideNow(timeline, nowMinute).height;
   const operationalIndex = currentTideHeight != null
     ? computeOperationalIndex(currentTideHeight, sea.windSpeed, sea.waveHeight, config)
     : 0;
@@ -94,16 +101,15 @@ export default function PortOperationsPage({ slug, todayStr: todayStrProp }: Por
   // Próximos 4 dias (resumo simplificado a partir da tábua de marés local).
   const forecastDays: DayForecastSummary[] = useMemo(() => {
     return Array.from({ length: 4 }).map((_, i) => {
-      const d = new Date(Date.now() + i * 86400000);
-      const dateStr = d.toLocaleDateString('en-CA');
-      const tides = getEventosDia(port, dateStr);
+      const dateStr = addDays(todayStr, i);
+      const tides = eventosDoDia(eventos, dateStr);
       if (tides.length === 0) {
         return { date: dateStr, label: DAY_LABELS[i], maxTide: null, minTide: null, bestWindowLabel: null, operationalIndex: 0, status: 'restrita' as const };
       }
       const heights = tides.map(t => t.altura_m);
       const maxTide = Math.max(...heights);
       const minTide = Math.min(...heights);
-      const dayPoints = buildOperationalPoints(tides, dateStr, config, i === 0 ? (hourly ?? undefined) : undefined);
+      const dayPoints = buildOperationalPoints(timelineFor(eventos, dateStr), dateStr, config, i === 0 ? (hourly ?? undefined) : undefined);
       const avgIndex = dayPoints.length
         ? Math.round(dayPoints.reduce((s, p) => s + p.index, 0) / dayPoints.length)
         : 0;
@@ -118,7 +124,7 @@ export default function PortOperationsPage({ slug, todayStr: todayStrProp }: Por
         status: statusFromIndex(avgIndex),
       };
     });
-  }, [port, config, hourly]);
+  }, [eventos, todayStr, config, hourly]);
 
   // Registro simples de sessão: loga mudanças de status e novos alertas.
   useEffect(() => {
@@ -141,7 +147,7 @@ export default function PortOperationsPage({ slug, todayStr: todayStrProp }: Por
   }, [alerts]);
 
   const gridItems: DashboardGridItem[] = [
-    { id: 'tide', span: 2, node: <TideStatusCard todayTides={todayTides} onShowNextDays={() => forecastRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} /> },
+    { id: 'tide', span: 2, node: <TideStatusCard todayTides={todayTides} timeline={timeline} onShowNextDays={() => forecastRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} /> },
     { id: 'window', span: 1, node: <OperationalWindowCard summary={windowSummary} /> },
     { id: 'index', span: 1, node: <OperationalIndexGauge index={operationalIndex} /> },
     { id: 'weather', span: 1, node: <WeatherConditionsCard weather={weather} loading={loading && !lastUpdated} /> },
@@ -149,7 +155,7 @@ export default function PortOperationsPage({ slug, todayStr: todayStrProp }: Por
     { id: 'radar', span: 2, node: <WeatherRadarCard lat={port.lat} lon={port.lon} /> },
     { id: 'restrictions', span: 2, node: <RestrictionsCard config={config} currentTide={currentTideHeight} /> },
     { id: 'alerts', span: 1, node: <AlertsCard alerts={alerts} /> },
-    { id: 'draft', span: 1, node: <DraftCalculator todayTides={todayTides as unknown as TideEvent[]} baseDepth={config.maxDraftM} /> },
+    { id: 'draft', span: 1, node: <DraftCalculator timeline={timeline} referenceDraft={config.verified ? config.maxDraftM : undefined} /> },
     { id: 'info', span: 1, node: <PortInfoCard port={port} /> },
     { id: 'forecast', span: 2, node: <ForecastCard days={forecastDays} /> },
     { id: 'history', span: 2, node: <HistoryCard yesterdayTides={yesterdayTides} alertLog={alertLog} eventLog={eventLog} /> },

@@ -3,8 +3,8 @@ import { getStateSlug } from "@/lib/states";
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { getTodayTides, tideAtMinute, getTideStatus } from '@/lib/tideUtils';
-import { API_BASE } from '@/lib/apiConfig';
+import { deslocarEventos, type RawEvento } from '@/lib/mareEventos';
+import { formatEventTime, getTideNow, type NextTide } from '@/lib/tideNow';
 
 interface PortoMeta {
   slug: string
@@ -15,15 +15,16 @@ interface PortoMeta {
 
 type Props = {
   port: PortoMeta;
-  data?: any;
+  /** Defasagem da praia em relação à estação de referência */
+  offsetMinutes?: number;
   index?: number;
 };
 
-export default function TideCardLive({ port, data: initialData, index = 0 }: Props) {
-  const [tideData, setTideData] = useState<any>(initialData || null);
+export default function TideCardLive({ port, offsetMinutes = 0, index = 0 }: Props) {
+  const [tideData, setTideData] = useState<RawEvento[] | null>(null);
   const [height, setHeight] = useState<number | null>(null);
   const [rising, setRising] = useState<boolean>(true);
-  const [nextTide, setNextTide] = useState<{ hora: string; altura_m: number; tipo?: string } | null>(null);
+  const [nextTide, setNextTide] = useState<NextTide | null>(null);
 
   useEffect(() => {
     if (!tideData && port.dataFile) {
@@ -37,32 +38,22 @@ export default function TideCardLive({ port, data: initialData, index = 0 }: Pro
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             return res.json();
           })
-          .then(data => setTideData(data))
+          .then((data: { events: RawEvento[] }) => setTideData(deslocarEventos(data.events, offsetMinutes)))
           .catch(err => console.error(`Erro ao carregar ${port.nome}:`, err));
       }, delay);
 
       return () => clearTimeout(timer);
     }
-  }, [port.dataFile, tideData, port.nome, index]);
+  }, [port.dataFile, tideData, port.nome, index, offsetMinutes]);
 
   useEffect(() => {
     function update() {
       if (!tideData) return;
-      const now = new Date();
-      const min = now.getHours() * 60 + now.getMinutes();
-      
-      // Normaliza os dados: se vier o objeto completo da API, pega a lista de eventos
-      const eventos = Array.isArray(tideData) ? tideData : (tideData.eventos || tideData.events || []);
-      
-      const today = getTodayTides(eventos);
-      if (!today || !today.mares || today.mares.length === 0) return;
-      const tides = today.mares;
-
-      const h = tideAtMinute(min, tides);
-      const status = getTideStatus(min, tides);
-      setHeight(h);
-      setRising(status.rising);
-      setNextTide(status.next);
+      const now = getTideNow(tideData, new Date());
+      if (now.height === null) return;
+      setHeight(now.height);
+      setRising(now.rising ?? true);
+      setNextTide(now.next);
     }
 
     update();
@@ -115,7 +106,7 @@ export default function TideCardLive({ port, data: initialData, index = 0 }: Pro
           )}
           {!isLoading && nextTide && (
             <div className="text-[var(--muted)] text-[0.7rem] mt-0.5">
-              Próxima: {nextTide.altura_m.toFixed(2)}m às {nextTide.hora}
+              Próxima: {nextTide.altura_m.toFixed(2)}m às {formatEventTime(nextTide)}
             </div>
           )}
         </div>

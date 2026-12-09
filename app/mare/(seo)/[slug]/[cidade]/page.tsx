@@ -17,7 +17,8 @@ import { getPortoDescription } from '@/lib/porto-descriptions';
 import SchemaGenerator from '@/components/seo/SchemaGenerator';
 import { generateSEOContent, getSolunarPeriodos } from '@/lib/seo/content-generator';
 import { getSeaConditionsSummary } from '@/lib/seo/sea-conditions';
-import { getEventosDia } from '@/lib/mare';
+import { getEventosDia, getEventosPacked } from '@/lib/mare';
+import { addDaysBR } from '@/lib/dateBR';
 import { calcFishingScore } from '@/lib/fishingScore';
 import SeoOverviewTicker from '@/components/SeoOverviewTicker';
 import TideHighlight from '@/components/TideHighlight';
@@ -280,6 +281,8 @@ export default async function PortPage({ params }: { params: { slug: string, cid
         blogPosts={blogPosts}
         blogStrategy={blogStrategy}
         todayStr={todayStr}
+        // Ano corrente (tabela mensal/estatísticas) + folga para a virada do ano.
+        tideData={getEventosPacked(port, addDaysBR(`${todayStr.slice(0, 4)}-01-01`, -2), addDaysBR(`${todayStr.slice(0, 4)}-12-31`, 60))}
         // NOVO: dados já buscados no servidor, repassados como estado inicial
         // para o WindWaveCharts/useSeaConditions não precisarem refazer o
         // fetch no primeiro render do cliente (ver PortPageContent.tsx).

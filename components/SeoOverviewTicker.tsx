@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { localNow } from '@/lib/tideNow';
 
 /**
  * Mostra o resumo SEO (gerado por generateSEOContent, comentado no page.tsx
@@ -16,6 +17,7 @@ export default function SeoOverviewTicker({
   title,
   text,
   dateStr,
+  utcOffsetMin,
 }: {
   title: string;
   text: string;
@@ -23,17 +25,19 @@ export default function SeoOverviewTicker({
    *  "{title} (dd/mm/aaaa)" e a data acompanha o relógio do navegador após
    *  montar, para não ficar um dia atrasada em páginas servidas do cache (ISR). */
   dateStr?: string;
+  /** Fuso do local em minutos; ausente = Brasília. */
+  utcOffsetMin?: number;
 }) {
   const [liveDate, setLiveDate] = useState<string | null>(null);
 
   useEffect(() => {
     if (!dateStr) return;
     const update = () =>
-      setLiveDate(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }));
+      setLiveDate(localNow(new Date(), utcOffsetMin).dateStr);
     update();
     const id = setInterval(update, 60_000);
     return () => clearInterval(id);
-  }, [dateStr]);
+  }, [dateStr, utcOffsetMin]);
 
   const shownDate = dateStr ? (liveDate ?? dateStr) : null;
   const fullTitle = shownDate ? `${title} (${shownDate.split('-').reverse().join('/')})` : title;

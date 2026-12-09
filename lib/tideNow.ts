@@ -32,9 +32,9 @@ export interface TideNow {
   next: NextTide | null;
   nextHigh: NextTide | null;
   nextLow: NextTide | null;
-  /** dia (BRT) usado como "hoje", AAAA-MM-DD */
+  /** dia no fuso do local usado como "hoje", AAAA-MM-DD */
   todayStr: string;
-  /** minutos desde 00:00 (BRT) */
+  /** minutos desde 00:00 no fuso do local */
   nowMin: number;
 }
 
@@ -50,6 +50,18 @@ export function brtNow(now: Date): { dateStr: string; minutes: number } {
   return {
     dateStr: `${get('year')}-${get('month')}-${get('day')}`,
     minutes: hour * 60 + Number(get('minute')),
+  };
+}
+
+/** Fuso padrão das tábuas (Brasília, sem horário de verão). */
+export const BRT_OFFSET_MIN = -180;
+
+/** Dia e minuto no fuso do local (ex.: Noronha = -120). */
+export function localNow(now: Date, utcOffsetMin: number = BRT_OFFSET_MIN): { dateStr: string; minutes: number } {
+  const local = new Date(now.getTime() + utcOffsetMin * 60_000);
+  return {
+    dateStr: local.toISOString().slice(0, 10),
+    minutes: local.getUTCHours() * 60 + local.getUTCMinutes(),
   };
 }
 
@@ -126,8 +138,8 @@ export function timelineFor(eventos: RawEvento[], todayStr: string): TimelineEve
   return buildTimeline(byOffset);
 }
 
-export function getTideNow(eventos: RawEvento[], now: Date): TideNow {
-  const { dateStr, minutes } = brtNow(now);
+export function getTideNow(eventos: RawEvento[], now: Date, utcOffsetMin?: number): TideNow {
+  const { dateStr, minutes } = localNow(now, utcOffsetMin);
   const tl = timelineFor(eventos, dateStr);
   return { ...computeTideNow(tl, minutes), todayStr: dateStr, nowMin: minutes };
 }

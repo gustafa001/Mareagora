@@ -31,7 +31,8 @@ export default function BeachAffiliateCard({ label, url, nomePraia }: Props) {
       </a>
       <p className="bac-disclaimer">* Link de parceiro. Sem custo adicional para você.</p>
 
-      <style>{`
+      {/* innerHTML: como texto, o React escapa aspas e & e a hidratação falha */}
+      <style dangerouslySetInnerHTML={{ __html: `
         .bac-card {
           background: linear-gradient(135deg, rgba(14,58,110,0.4), rgba(10,35,64,0.6));
           border: 1px solid rgba(33,150,196,0.25);
@@ -57,7 +58,7 @@ export default function BeachAffiliateCard({ label, url, nomePraia }: Props) {
         }
         .bac-btn:hover { background: #2196c4; }
         .bac-disclaimer { font-size: 0.68rem; color: rgba(138,154,170,0.5); margin-top: 0.5rem; text-align: center; }
-      `}</style>
+      ` }} />
     </div>
   )
 }

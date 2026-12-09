@@ -14,7 +14,8 @@ export default function ContatoPage() {
 
   return (
     <>
-      <style>{`
+      {/* innerHTML: como texto, o React escapa aspas e & e a hidratação falha */}
+      <style dangerouslySetInnerHTML={{ __html: `
         @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap');
 
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -284,7 +285,7 @@ export default function ContatoPage() {
           .email-card { padding: 28px 24px; }
           .response-card { padding: 24px; flex-direction: column; gap: 16px; }
         }
-      `}</style>
+      ` }} />
 
       <div className="contato-root">
         <NavBar />

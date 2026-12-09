@@ -3,15 +3,15 @@
  * de antecedência. Lógica pura (sem I/O), usada pelo /api/push/notify.
  *
  * Detalhes importantes:
- * - Os horários em data/mare/*.json são "ingênuos" (sem fuso) e já estão em
- *   horário de Brasília. Por isso comparamos tudo na mesma "régua ingênua":
- *   o relógio de Brasília de agora é tratado como se fosse UTC, igual aos
- *   horários dos eventos.
+ * - Os horários em data/mare/*.json são "ingênuos" (sem fuso) e estão na hora
+ *   do local (Brasília, salvo port.utcOffsetMin). Por isso comparamos tudo na
+ *   mesma "régua ingênua": o relógio do local é tratado como se fosse UTC,
+ *   igual aos horários dos eventos.
  * - Olhamos hoje E amanhã: uma maré baixa à 00:40 precisa ser avisada ainda
  *   na noite anterior (ex.: 22:40).
  */
 import { getEventosDia } from '@/lib/mare';
-import { addDays, brtNow } from '@/lib/tideNow';
+import { addDays, localNow } from '@/lib/tideNow';
 import type { Port } from '@/lib/ports';
 
 /** Quanto tempo antes da maré baixa o aviso pode sair. */
@@ -40,7 +40,7 @@ export function findIncomingLowTide(
   now: Date = new Date(),
   leadMinutes: number = LEAD_MINUTES,
 ): IncomingLowTide | null {
-  const { dateStr, minutes } = brtNow(now);
+  const { dateStr, minutes } = localNow(now, port.utcOffsetMin);
   const nowNaive = Date.parse(`${dateStr}T00:00:00Z`) + minutes * 60_000;
 
   const eventos = [

@@ -360,7 +360,7 @@ export default function HomeHero({ todayDate, todayEvents = [], referenceTideDat
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {favoritePorts.map((port) => {
                   const eventos = favoriteEvents[port.slug];
-                  const t = liveNow && eventos ? getTideNow(eventos, liveNow) : null;
+                  const t = liveNow && eventos ? getTideNow(eventos, liveNow, port.utcOffsetMin) : null;
                   return (
                     <Link
                       key={port.slug}

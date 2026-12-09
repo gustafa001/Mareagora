@@ -154,7 +154,7 @@ export default function PraiaPagina({ params }: { params: { slug: string } }) {
               <span className="pp-live-dot" /> Condições atuais
             </h2>
             <div className="pp-conditions-stack">
-              <TideCardLive port={praia.porto} offsetMinutes={port?.offsetMinutes} />
+              <TideCardLive port={praia.porto} offsetMinutes={port?.offsetMinutes} utcOffsetMin={port?.utcOffsetMin} />
               {port && <BeachConditions lat={port.lat} lon={port.lon} />}
             </div>
           </section>
@@ -274,7 +274,8 @@ export default function PraiaPagina({ params }: { params: { slug: string } }) {
         </aside>
       </div>
 
-      <style>{styles}</style>
+      {/* innerHTML: como texto, o React escapa aspas e & e a hidratação falha */}
+      <style dangerouslySetInnerHTML={{ __html: styles }} />
     </main>
   )
 }

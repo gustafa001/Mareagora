@@ -3,7 +3,8 @@ import Link from 'next/link';
 export default function DetectoristasPage() {
   return (
     <>
-      <style>{`
+      {/* innerHTML: como texto, o React escapa aspas e & e a hidratação falha */}
+      <style dangerouslySetInnerHTML={{ __html: `
         @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Lora:ital,wght@0,400;0,600;1,400&family=Syne:wght@700;800&display=swap');
 
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -286,7 +287,7 @@ export default function DetectoristasPage() {
           transition: all 0.2s;
         }
         .cta-btn:hover { background: #fff; transform: translateY(-2px); }
-      `}</style>
+      ` }} />
 
       <div className="root">
 

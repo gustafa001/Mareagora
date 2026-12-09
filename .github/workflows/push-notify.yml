@@ -9,9 +9,11 @@ name: Push de maré baixa
 #   - Secret   CRON_SECRET : o mesmo valor da variável CRON_SECRET no Vercel
 #   - Variable SITE_URL    : opcional; padrão https://mareagora.com.br
 
+# PAUSADO: os alertas estão desligados (lib/pushEnabled.ts). Para religar,
+# descomente o bloco schedule e defina NEXT_PUBLIC_PUSH_ENABLED=true na Vercel.
 on:
-  schedule:
-    - cron: '*/10 * * * *'
+  # schedule:
+  #   - cron: '*/10 * * * *'
   workflow_dispatch:
 
 concurrency:

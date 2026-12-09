@@ -1334,7 +1334,8 @@ export default function GuiaPraias() {
         </div>
       </section>
 
-      <style>{styles}</style>
+      {/* innerHTML: como texto, o React escapa aspas e & e a hidratação falha */}
+      <style dangerouslySetInnerHTML={{ __html: styles }} />
     </main>
   )
 }

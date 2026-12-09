@@ -41,7 +41,7 @@ export default function TideWeekCard({ days, tideNow }: TideWeekCardProps) {
       <div className="grid sm:grid-cols-[minmax(0,1fr)_auto] gap-6 items-start">
         <div className="min-w-0">
           {days.length > 0 ? (
-            <TideChart7Days days={days} />
+            <TideChart7Days days={days} now={tideNow} />
           ) : (
             <p className="text-slate-400 text-sm break-words">{s.noTideData}</p>
           )}

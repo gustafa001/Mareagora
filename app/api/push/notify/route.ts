@@ -7,6 +7,7 @@ import {
   markNotified,
   removeSubscription,
 } from '@/lib/pushStorage';
+import { PUSH_ENABLED } from '@/lib/pushEnabled';
 import { PORTS } from '@/lib/ports';
 import { findIncomingLowTide, formatLead } from '@/lib/pushLowTide';
 import { getStateSlug } from '@/lib/states';
@@ -32,6 +33,9 @@ const BATCH_SIZE = 25;
  * o build quando as variáveis não existirem no ambiente de compilação.
  */
 async function handleNotify(req: NextRequest) {
+  if (!PUSH_ENABLED) {
+    return NextResponse.json({ ok: true, sent: 0, message: 'Push alerts are paused' });
+  }
   try {
     const notifySecret = process.env.CRON_SECRET || process.env.NOTIFY_SECRET;
     if (!notifySecret) {

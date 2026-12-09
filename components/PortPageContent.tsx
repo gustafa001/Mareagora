@@ -9,6 +9,7 @@ import AdSlot from '@/components/ads/AdSlot';
 import NavBar from '@/components/NavBar';
 import FavoriteButton from '@/components/FavoriteButton';
 import NotificationCTA from '@/components/NotificationCTA';
+import { PUSH_ENABLED } from '@/lib/pushEnabled';
 import TideWeekCard from '@/components/TideWeekCard';
 
 import MonthlyTideTable from '@/components/MonthlyTideTable';
@@ -29,7 +30,7 @@ import { getStateSlug, getStateName, getStatePhrase } from '@/lib/states';
 import TideTodayCard from '@/components/TideTodayCard';
 import { useSeaConditions } from '@/hooks/useSeaConditions';
 import RessacaAlert from '@/components/RessacaAlert';
-import { getTideNow, formatCountdown, addDays } from '@/lib/tideNow';
+import { BRT_OFFSET_MIN, getTideNow, formatCountdown, addDays, localNow } from '@/lib/tideNow';
 import { classifyToday } from '@/lib/tideQuality';
 import TideQualityBadge from '@/components/TideQualityBadge';
 import { notFound } from 'next/navigation';
@@ -82,6 +83,7 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
   if (!port) notFound();
 
   const seoName = port.cityName;
+  const utcOffsetMin = port.utcOffsetMin ?? BRT_OFFSET_MIN;
 
   const { waveHeight, windSpeed, swellHeight, swellPeriod, swellDirection, forecast: swellForecast, hourlyToday, loading: seaLoading, error: seaError } = useSeaConditions(port.lat, port.lon);
 
@@ -108,13 +110,13 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
     return () => clearInterval(timer);
   }, []);
 
-  // "Hoje" efetivo (fuso de Brasília). O `todayStr` vem do HTML em cache (ISR,
+  // "Hoje" efetivo (fuso do porto). O `todayStr` vem do HTML em cache (ISR,
   // revalidate de 6h) e pode ficar um dia atrasado após a meia-noite. Antes de
   // montar (SSR + 1º render do cliente) usamos o `todayStr` do servidor, igual
   // nos dois lados, então não há erro de hidratação; depois de montar passa a
   // seguir o relógio do navegador e vira o dia sozinho, sem custo de ISR.
   const todayEff = liveNow
-    ? liveNow.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+    ? localNow(liveNow, port.utcOffsetMin).dateStr
     : todayStr;
 
   const ano = Number(todayEff.slice(0, 4));
@@ -123,16 +125,7 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
   const weekTides = useMemo(() => eventosDoRange(eventos, todayEff, 7), [eventos, todayEff]);
   const dataAno = useMemo(() => eventosDoAno(eventos, ano), [eventos, ano]);
 
-  const currentTimeBR = liveNow
-    ? liveNow.toLocaleTimeString('pt-BR', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'America/Sao_Paulo',
-    })
-    : '--:--';
-
-  const [brH, brM] = currentTimeBR.split(':').map(Number);
-  const currentMin = liveNow ? (brH || 0) * 60 + (brM || 0) : null;
+  const currentMin = liveNow ? localNow(liveNow, port.utcOffsetMin).minutes : null;
 
   const [pdfExporting, setPdfExporting] = useState(false);
 
@@ -160,7 +153,7 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
 
   // Maré "agora" com ontem+hoje+amanhã (fuso de Brasília): corrige a altura e o
   // enchendo/vazando entre a última maré do dia e a primeira do dia seguinte.
-  const tideNow = liveNow ? getTideNow(eventos, liveNow) : null;
+  const tideNow = liveNow ? getTideNow(eventos, liveNow, port.utcOffsetMin) : null;
   const nextHigh = tideNow?.nextHigh ?? null;
   const nextLow = tideNow?.nextLow ?? null;
 
@@ -245,7 +238,7 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
             <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
               {tideQuality && <TideQualityBadge result={tideQuality} />}
               <FavoriteButton slug={port.slug} name={seoName} />
-              <NotificationCTA portSlug={port.slug} variant="compact" label="Avisar maré baixa" />
+              {PUSH_ENABLED && <NotificationCTA portSlug={port.slug} variant="compact" label="Avisar maré baixa" />}
             </div>
           </div>
         </div>
@@ -280,6 +273,7 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
             lastHigh={lastHigh}
             currentMin={currentMin}
             countdownLabel={countdownLabel}
+            sourceNote={port.utcOffsetMin !== undefined ? `Dados oficiais da Marinha (DHN). Horário local da estação (UTC${utcOffsetMin / 60}), diferente do de Brasília.` : undefined}
           />
         </div>
 
@@ -292,6 +286,7 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
             state={port.state}
             referencePort={referenceData}
             initialDateStr={todayStr}
+            utcOffsetMin={utcOffsetMin}
           />
         </div>
 
@@ -310,6 +305,7 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
               todayTides={todayTides}
               currentMin={currentMin}
               showMainCards={false}
+              utcOffsetMin={port.utcOffsetMin}
             />
           </ClientOnly>
         </div>
@@ -330,7 +326,7 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
               lat={port.lat}
               lon={port.lon}
               todayTides={todayTides}
-              utcOffsetMin={-180}
+              utcOffsetMin={utcOffsetMin}
               todayStr={todayEff}
             />
           </ClientOnly>
@@ -447,7 +443,7 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
             <SolunarTable
               lat={port.lat}
               lon={port.lon}
-              offsetMinutes={-180}
+              offsetMinutes={utcOffsetMin}
               weekTides={weekTides}
             />
 

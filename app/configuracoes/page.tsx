@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { PORTS, Port } from '@/lib/ports';
 import { getStateSlug } from '@/lib/states';
 import dynamic from 'next/dynamic';
+import { PUSH_ENABLED } from '@/lib/pushEnabled';
 
 const BotaoAlertas = dynamic(() => import('@/components/BotaoAlertas'), { ssr: false });
 
@@ -72,7 +73,9 @@ export default function ConfiguracoesPage() {
             🌊 Porto favorito
           </h2>
           <p style={{ color: '#64748b', fontSize: '0.83rem', marginBottom: '1.25rem', lineHeight: 1.5 }}>
-            Escolha o porto para receber alertas de maré baixa direto no seu dispositivo.
+            {PUSH_ENABLED
+              ? 'Escolha o porto para receber alertas de maré baixa direto no seu dispositivo.'
+              : 'Escolha o porto que você mais consulta.'}
           </p>
 
           <select
@@ -118,14 +121,14 @@ export default function ConfiguracoesPage() {
               {saved ? '✅ Salvo!' : 'Salvar porto'}
             </button>
 
-            {selectedPort && portSlug && (
+            {PUSH_ENABLED && selectedPort && portSlug && (
               <BotaoAlertas portSlug={portSlug} portName={selectedPort.name} />
             )}
           </div>
         </section>
 
         {/* Card: Sobre os alertas */}
-        <section style={{
+        {PUSH_ENABLED && <section style={{
           background: 'rgba(30,41,59,0.6)',
           border: '1px solid rgba(255,255,255,0.06)',
           borderRadius: '16px', padding: '1.5rem',
@@ -139,7 +142,7 @@ export default function ConfiguracoesPage() {
             <li>Funciona mesmo com o navegador fechado (após a instalação do app)</li>
             <li>Dados oficiais da <strong style={{ color: '#94a3b8' }}>Marinha do Brasil (DHN)</strong></li>
           </ul>
-        </section>
+        </section>}
 
         {/* Link para ver a tábua */}
         {selectedPort && (

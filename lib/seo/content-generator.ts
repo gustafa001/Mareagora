@@ -41,7 +41,7 @@ export interface FishingSEO {
  * para os dois nunca divergirem do motor do SolunarTable.
  */
 export function getSolunarPeriodos(port: Port, date: string): PeriodoSolunar[] {
-  return getPeriodosSolunares(inicioDiaLocal(date), port.lat, port.lon);
+  return getPeriodosSolunares(inicioDiaLocal(date, port.utcOffsetMin), port.lat, port.lon);
 }
 
 // CHANGED: aceita `sea` opcional (resumo de ondas/vento buscado no servidor).
@@ -60,9 +60,9 @@ export function generateSEOContent(port: Port, date: string, sea?: SeaConditions
 
   // Mesmo motor solunar do SolunarTable (client-side), calculado aqui no
   // servidor para o "dia atual" — assim a nota em ★ sai no HTML/FAQ (SSR),
-  // não só depois da hidratação. Usa offset -180 (BRT) por padrão, igual
-  // ao resto do site (SolunarTable também assume BRT hoje).
-  const inicioDia = inicioDiaLocal(date);
+  // não só depois da hidratação. Usa o fuso do porto (Brasília por
+  // padrão), igual ao SolunarTable.
+  const inicioDia = inicioDiaLocal(date, port.utcOffsetMin);
 
   // Dia fora da tábua importada: não inventa amplitude nem força da maré.
   if (eventos.length === 0) {
@@ -74,7 +74,7 @@ export function generateSEOContent(port: Port, date: string, sea?: SeaConditions
 
   const periodos = getSolunarPeriodos(port, date);
   const idadeLua = getIdadeLua(inicioDia);
-  const solunar = getAvaliacaoSolunar(idadeLua, periodos, eventos);
+  const solunar = getAvaliacaoSolunar(idadeLua, periodos, eventos, port.utcOffsetMin);
 
   const text = generateSpintaxText(port, date, eventos, season, moonPhaseName, amplitude, tideClass, sea, solunar, fishing);
   const faq = generateFAQ(port, date, eventos, moonPhaseName, tideClass, sea, solunar, fishing);

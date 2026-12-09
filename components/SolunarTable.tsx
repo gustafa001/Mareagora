@@ -21,17 +21,11 @@ interface SolunarTableProps {
 }
 
 /**
- * Formata hora de um Date (UTC timestamp) em BRT.
- * Usa en-CA + hour12:false para garantir "HH:MM" idêntico em Node.js e Chrome,
- * eliminando possíveis diferenças de ICU com o locale pt-BR.
+ * Formata hora de um Date no fuso do local, só com getters UTC: o resultado é
+ * idêntico em Node.js e no navegador, sem depender de ICU.
  */
-function formatHora(d: Date): string {
-  return d.toLocaleTimeString('en-CA', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'America/Sao_Paulo',
-  });
+function formatHora(d: Date, offsetMinutes: number): string {
+  return new Date(d.getTime() + offsetMinutes * 60_000).toISOString().slice(11, 16);
 }
 
 /**
@@ -131,7 +125,7 @@ export default function SolunarTable({ lat, lon, offsetMinutes = -180, weekTides
           <div className="space-y-3">
             {maiores.map((p, i) => (
               <div key={i} className="flex items-center justify-between bg-white/5 border border-white/10 rounded-2xl px-5 py-4 hover:bg-white/10 transition-colors">
-                <span className="font-bold text-lg text-cyan-50">{formatHora(p.inicio)} – {formatHora(p.fim)}</span>
+                <span className="font-bold text-lg text-cyan-50">{formatHora(p.inicio, offsetMinutes)} – {formatHora(p.fim, offsetMinutes)}</span>
                 <span className="text-[10px] text-cyan-400 font-bold uppercase tracking-wider">{i === 0 ? s.moonOverhead : s.moonUnderfoot}</span>
               </div>
             ))}
@@ -148,7 +142,7 @@ export default function SolunarTable({ lat, lon, offsetMinutes = -180, weekTides
           <div className="space-y-3">
             {menores.map((p, i) => (
               <div key={i} className="flex items-center justify-between bg-white/5 border border-white/10 rounded-2xl px-5 py-4 hover:bg-white/10 transition-colors">
-                <span className="font-bold text-lg text-orange-50">{formatHora(p.inicio)} – {formatHora(p.fim)}</span>
+                <span className="font-bold text-lg text-orange-50">{formatHora(p.inicio, offsetMinutes)} – {formatHora(p.fim, offsetMinutes)}</span>
                 <span className="text-[10px] text-orange-400 font-bold uppercase tracking-wider">{i === 0 ? s.moonrise : s.moonset}</span>
               </div>
             ))}

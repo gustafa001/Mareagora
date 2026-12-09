@@ -6,7 +6,7 @@ import { getTideForLocation } from '@/lib/tideRouter';
 import { getPortBySlug } from '@/lib/ports';
 import { getStateSlug } from '@/lib/states';
 import { getEventosDia } from '@/lib/mare';
-import { addDays } from '@/lib/tideNow';
+import { BRT_OFFSET_MIN, addDays, localNow } from '@/lib/tideNow';
 
 interface Props {
   params: { slug: string };
@@ -30,7 +30,7 @@ export default async function TideWidget({ params, searchParams }: Props) {
   let lon = 0;
   // Offset do local em minutos (Brasília = -180). Usar o relógio do servidor
   // (UTC) fazia a "próxima maré" desalinhar perto da meia-noite local.
-  let tzOffsetMin = -180;
+  let tzOffsetMin = BRT_OFFSET_MIN;
   let brPageUrl = '';
 
   // Data de hoje no fuso local (lugar global: utcOffsetMin; porto BR: Brasília),
@@ -51,7 +51,8 @@ export default async function TideWidget({ params, searchParams }: Props) {
     const port = getPortBySlug(slug);
     if (!port) notFound();
     brPageUrl = `https://mareagora.com.br/mare/${getStateSlug(port.state)}/${slug}`;
-    const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+    tzOffsetMin = port.utcOffsetMin ?? BRT_OFFSET_MIN;
+    const hoje = localNow(new Date(), tzOffsetMin).dateStr;
     name = port.cityName || port.name;
     lat = port.lat;
     lon = port.lon;
@@ -77,14 +78,13 @@ export default async function TideWidget({ params, searchParams }: Props) {
     : brPageUrl;
 
   return (
-    <html lang={lang}>
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>MaréAgora Widget — {name}</title>
-        <style>{`
-          * { box-sizing: border-box; margin: 0; padding: 0; }
-          body {
+    <>
+      {/* O <html> e o <body> são os do layout raiz; repeti-los aqui quebrava a hidratação. */}
+      <style dangerouslySetInnerHTML={{ __html: `
+          html, body { background: transparent !important; }
+          #site-shell { min-height: 0 !important; }
+          .mw, .mw * { box-sizing: border-box; margin: 0; padding: 0; }
+          .mw {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background: linear-gradient(135deg, #0d1b2e 0%, #0a2440 100%);
             min-height: 100vh;
@@ -92,7 +92,7 @@ export default async function TideWidget({ params, searchParams }: Props) {
             align-items: center;
             justify-content: center;
           }
-          .card {
+          .mw .card {
             width: 100%;
             max-width: 320px;
             padding: 20px;
@@ -102,7 +102,7 @@ export default async function TideWidget({ params, searchParams }: Props) {
             color: white;
             text-align: center;
           }
-          .location {
+          .mw .location {
             font-size: 13px;
             font-weight: 700;
             text-transform: uppercase;
@@ -110,69 +110,68 @@ export default async function TideWidget({ params, searchParams }: Props) {
             color: #64b5f6;
             margin-bottom: 8px;
           }
-          .tide-label {
+          .mw .tide-label {
             font-size: 11px;
             text-transform: uppercase;
             letter-spacing: 0.12em;
             color: rgba(255,255,255,0.5);
             margin-bottom: 4px;
           }
-          .tide-icon { font-size: 40px; margin: 8px 0; }
-          .tide-time {
+          .mw .tide-icon { font-size: 40px; margin: 8px 0; }
+          .mw .tide-time {
             font-size: 28px;
             font-weight: 800;
             color: ${isHigh ? '#38bdf8' : '#34d399'};
           }
-          .tide-height {
+          .mw .tide-height {
             font-size: 14px;
             color: rgba(255,255,255,0.6);
             margin-top: 4px;
           }
-          .divider {
+          .mw .divider {
             height: 1px;
             background: rgba(255,255,255,0.08);
             margin: 14px 0;
           }
-          .tides-row {
+          .mw .tides-row {
             display: flex;
             justify-content: space-around;
             gap: 8px;
           }
-          .tide-item {
+          .mw .tide-item {
             flex: 1;
             background: rgba(255,255,255,0.04);
             border-radius: 10px;
             padding: 8px 6px;
           }
-          .tide-item-label {
+          .mw .tide-item-label {
             font-size: 9px;
             text-transform: uppercase;
             letter-spacing: 0.1em;
             color: rgba(255,255,255,0.4);
           }
-          .tide-item-time {
+          .mw .tide-item-time {
             font-size: 14px;
             font-weight: 700;
             margin: 2px 0;
           }
-          .tide-item-h {
+          .mw .tide-item-h {
             font-size: 10px;
             color: rgba(255,255,255,0.5);
           }
-          .powered {
+          .mw .powered {
             margin-top: 14px;
             font-size: 10px;
             color: rgba(255,255,255,0.3);
           }
-          .powered a {
+          .mw .powered a {
             color: #38bdf8;
             text-decoration: none;
             font-weight: 600;
           }
-          .powered a:hover { text-decoration: underline; }
-        `}</style>
-      </head>
-      <body>
+          .mw .powered a:hover { text-decoration: underline; }
+        ` }} />
+      <main className="mw" lang={lang}>
         <div className="card">
           <div className="location">{name}</div>
 
@@ -208,7 +207,7 @@ export default async function TideWidget({ params, searchParams }: Props) {
             {poweredBy} <a href={pageUrl} target="_blank" rel="noopener">MaréAgora.com.br</a>
           </div>
         </div>
-      </body>
-    </html>
+      </main>
+    </>
   );
 }

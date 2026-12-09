@@ -1,24 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { addSubscription, removeSubscription } from '@/lib/pushStorage';
+import { isPushEndpoint, parseSubscription } from '@/lib/pushValidation';
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { subscription, portSlug } = body as {
-      subscription: { endpoint: string; keys: { p256dh: string; auth: string } };
-      portSlug: string;
-    };
-
-    if (!subscription?.endpoint || !subscription?.keys || !portSlug) {
-      return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
+    const body = await req.json().catch(() => null);
+    const valid = parseSubscription(body);
+    if (!valid) {
+      return NextResponse.json({ error: 'Invalid subscription' }, { status: 400 });
     }
 
-    await addSubscription({
-      endpoint: subscription.endpoint,
-      keys: subscription.keys,
-      portSlug,
-      createdAt: new Date().toISOString(),
-    });
+    await addSubscription({ ...valid, createdAt: new Date().toISOString() });
 
     return NextResponse.json({ ok: true });
   } catch (err) {
@@ -29,8 +21,11 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const { endpoint } = await req.json();
-    if (!endpoint) return NextResponse.json({ error: 'Missing endpoint' }, { status: 400 });
+    const body = await req.json().catch(() => null);
+    const endpoint = (body as { endpoint?: unknown } | null)?.endpoint;
+    if (!isPushEndpoint(endpoint)) {
+      return NextResponse.json({ error: 'Invalid endpoint' }, { status: 400 });
+    }
     await removeSubscription(endpoint);
     return NextResponse.json({ ok: true });
   } catch (err) {

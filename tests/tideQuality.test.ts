@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { classifyToday } from '../lib/tideQuality';
 
+// Baixas acima de 0,55 m: abaixo disso "piscinas naturais" tem prioridade.
 const DIA_COMUM = [
-  { hora: '02:10', altura_m: 1.30, tipo: 'high' },
-  { hora: '08:25', altura_m: 0.40, tipo: 'low' },
-  { hora: '14:40', altura_m: 1.35, tipo: 'high' },
-  { hora: '21:05', altura_m: 0.45, tipo: 'low' },
+  { hora: '02:10', altura_m: 1.60, tipo: 'high' },
+  { hora: '08:25', altura_m: 0.60, tipo: 'low' },
+  { hora: '14:40', altura_m: 1.65, tipo: 'high' },
+  { hora: '21:05', altura_m: 0.65, tipo: 'low' },
 ];
 
 test('dia com baixa seca classifica piscinas naturais excelente', () => {

@@ -1,12 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { MareDia, MareEvento } from '@/lib/mare';
+import type { TideNow } from '@/lib/tideNow';
 import { useT, WEEKDAYS_SHORT_EN, WEEKDAYS_SHORT_PT } from '@/lib/tideI18n';
 
 interface TideChart7DaysProps {
   /** 7 dias consecutivos de eventos de maré, já ordenados a partir de hoje */
   days: MareDia[];
+  /** Dia e minuto atuais no fuso do local (null antes de montar) */
+  now: Pick<TideNow, 'todayStr' | 'nowMin'> | null;
 }
 
 interface FlatEvent extends MareEvento {
@@ -14,21 +17,10 @@ interface FlatEvent extends MareEvento {
   minutesFromStart: number; // minutos desde o início do range (dia 0, 00:00)
 }
 
-export default function TideChart7Days({ days }: TideChart7DaysProps) {
+export default function TideChart7Days({ days, now }: TideChart7DaysProps) {
   const { lang, s } = useT();
-  const [currentTime, setCurrentTime] = useState<string>('');
   const [hoveredPoint, setHoveredPoint] = useState<number | null>(null);
   const [tooltipData, setTooltipData] = useState<{ x: number; y: number; time: string; height: number } | null>(null);
-
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setCurrentTime(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 60000);
-    return () => clearInterval(interval);
-  }, []);
 
   const validDays = days.filter(d => d.mares && d.mares.length > 0);
   const weekdays = lang === 'en' ? WEEKDAYS_SHORT_EN : WEEKDAYS_SHORT_PT;
@@ -145,11 +137,7 @@ export default function TideChart7Days({ days }: TideChart7DaysProps) {
   const handleSVGMouseLeave = () => setTooltipData(null);
 
   // Linha do "agora" só faz sentido se o dia 0 do range for hoje
-  const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-  const isTodayInRange = validDays[0]?.data === todayStr;
-  const nowMinutes = isTodayInRange && currentTime
-    ? parseInt(currentTime.split(':')[0]) * 60 + parseInt(currentTime.split(':')[1])
-    : null;
+  const nowMinutes = now && validDays[0]?.data === now.todayStr ? now.nowMin : null;
 
   return (
     <div className="w-full min-w-0">

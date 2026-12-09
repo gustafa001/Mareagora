@@ -30,6 +30,11 @@ export interface Port {
   lat: number;
   lon: number;
   offsetMinutes?: number;
+  /**
+   * Fuso da tábua em minutos (o "Fuso" impresso pela Marinha). Ausente = Brasília
+   * (-180). Os horários em data/mare são locais, então o "agora" também precisa ser.
+   */
+  utcOffsetMin?: number;
   searchNames?: string[];
   referencePortSlug?: string;
   /**
@@ -79,7 +84,7 @@ export const PORTS: Port[] = [
   { id: '32', name: 'Porto de Ilhéus',                           cityName: 'Ilhéus',                   slug: 'porto-de-ilheus',                      state: 'BA',  region: 'nordeste', lat: -14.780361, lon: -39.026833, dhnId: '40145' },
 
   // ── Região Sudeste ────────────────────────────────────────────────────────
-  { id: '28', name: 'Fernando de Noronha',                       cityName: 'Fernando de Noronha',      slug: 'arquipelago-de-fernando-de-noronha',   state: 'PE',  region: 'especial', lat: -3.833333,  lon: -32.403333, dhnId: '30955' },
+  { id: '28', name: 'Fernando de Noronha',                       cityName: 'Fernando de Noronha',      slug: 'arquipelago-de-fernando-de-noronha',   state: 'PE',  region: 'especial', lat: -3.833333,  lon: -32.403333, dhnId: '30955', utcOffsetMin: -120 },
   { id: '33', name: 'Terminal da Barra do Riacho',               cityName: 'Aracruz',                  slug: 'terminal-de-barra-do-riacho',          state: 'ES',  region: 'sudeste',  lat: -19.838639, lon: -40.059722, dhnId: '40240', searchNames: ['aracruz', 'regencia', 'regência', 'barra do riacho'] },
   { id: '34', name: 'Porto de Tubarão',                          cityName: 'Vitória (Tubarão)',        slug: 'porto-de-tubarao',                     state: 'ES',  region: 'sudeste',  lat: -20.288778, lon: -40.243694, dhnId: '40255' },
   { id: '35', name: 'Porto de Vitória',                          cityName: 'Vitória',                  slug: 'porto-de-vitoria',                     state: 'ES',  region: 'sudeste',  lat: -20.321667, lon: -40.335944, dhnId: '40256' },
@@ -164,7 +169,7 @@ export const PORTS: Port[] = [
   { id: '77', name: 'Ponta Negra',          cityName: 'Ponta Negra',          slug: 'ponta-negra',          state: 'RN', region: 'nordeste', lat: -5.876667,  lon: -35.171944, dhnId: '30462', offsetMinutes: 0, searchNames: ['ponta negra', 'ponta negra natal'], referencePortSlug: 'porto-de-natal' },
   { id: '78', name: 'Pipa',                 cityName: 'Pipa',                 slug: 'pipa',                 state: 'RN', region: 'nordeste', lat: -6.231111,  lon: -35.039167, dhnId: '30462', offsetMinutes: 0, searchNames: ['pipa', 'praia da pipa'],           referencePortSlug: 'porto-de-natal' },
   { id: '79', name: 'Maragogi',             cityName: 'Maragogi',             slug: 'maragogi',             state: 'AL', region: 'nordeste', lat: -9.011944,  lon: -35.222500, dhnId: '30725', offsetMinutes: 0, searchNames: ['maragogi'],                       referencePortSlug: 'porto-de-maceio' },
-  { id: '80', name: 'Baía do Sancho',       cityName: 'Baía do Sancho',       slug: 'baia-do-sancho',       state: 'PE', region: 'especial', lat: -3.856667,  lon: -32.491667, dhnId: '30955', offsetMinutes: 0, searchNames: ['baia do sancho', 'baía do sancho', 'fernando de noronha'], referencePortSlug: 'arquipelago-de-fernando-de-noronha' },
+  { id: '80', name: 'Baía do Sancho',       cityName: 'Baía do Sancho',       slug: 'baia-do-sancho',       state: 'PE', region: 'especial', lat: -3.856667,  lon: -32.491667, dhnId: '30955', utcOffsetMin: -120, offsetMinutes: 0, searchNames: ['baia do sancho', 'baía do sancho', 'fernando de noronha'], referencePortSlug: 'arquipelago-de-fernando-de-noronha' },
   { id: '81', name: 'Balneário Camboriú',   cityName: 'Balneário Camboriú',   slug: 'balneario-camboriu',   state: 'SC', region: 'sul',      lat: -26.990556, lon: -48.635000, dhnId: '60235', offsetMinutes: 0, searchNames: ['balneario camboriu', 'balneário camboriú', 'bc'], referencePortSlug: 'porto-de-itajai' },
   { id: '82', name: 'Bombinhas',            cityName: 'Bombinhas',            slug: 'bombinhas',            state: 'SC', region: 'sul',      lat: -27.137222, lon: -48.483889, dhnId: '60235', offsetMinutes: 0, searchNames: ['bombinhas'],                      referencePortSlug: 'porto-de-itajai' },
   { id: '83', name: 'Joaquina',             cityName: 'Joaquina',             slug: 'joaquina',             state: 'SC', region: 'sul',      lat: -27.629444, lon: -48.441944, dhnId: '60245', offsetMinutes: 0, searchNames: ['joaquina', 'praia da joaquina', 'joaquina florianopolis'], referencePortSlug: 'porto-de-florianopolis',
@@ -229,8 +234,8 @@ export const PORTS: Port[] = [
   { id: '55', name: 'Porto do Rio Grande',                      cityName: 'Rio Grande',               slug: 'porto-do-rio-grande',                  state: 'RS',  region: 'sul',      lat: -32.138611, lon: -52.103611, dhnId: '60380' },
 
   // ── Especial (Antártida, ilhas oceânicas) ──────────────────────────────────
-  { id: '36', name: 'Ilha da Trindade',                          cityName: 'Ilha da Trindade',         slug: 'ilha-da-trindade',                     state: 'ES',  region: 'especial', lat: -20.508333, lon: -29.310000, dhnId: '40263' },
-  { id: '56', name: 'Base Comandante Ferraz (Antártida)',        cityName: 'Base Ferraz (Antártida)',  slug: 'base-comandante-ferraz',               state: 'ANT', region: 'especial', lat: -62.085000, lon: -58.395000, dhnId: '60900' },
+  { id: '36', name: 'Ilha da Trindade',                          cityName: 'Ilha da Trindade',         slug: 'ilha-da-trindade',                     state: 'ES',  region: 'especial', lat: -20.508333, lon: -29.310000, dhnId: '40263', utcOffsetMin: -120 },
+  { id: '56', name: 'Base Comandante Ferraz (Antártida)',        cityName: 'Base Ferraz (Antártida)',  slug: 'base-comandante-ferraz',               state: 'ANT', region: 'especial', lat: -62.085000, lon: -58.395000, dhnId: '60900', utcOffsetMin: -240 },
 
 ];
 

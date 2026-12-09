@@ -3,7 +3,7 @@ import { getPortBySlug } from '@/lib/ports';
 import { getStateSlug } from '@/lib/states';
 import { getEventosPacked } from '@/lib/mare';
 import { unpackEventos } from '@/lib/mareEventos';
-import { addDays, brtNow, getTideNow } from '@/lib/tideNow';
+import { BRT_OFFSET_MIN, addDays, getTideNow, localNow } from '@/lib/tideNow';
 import WidgetCard from '@/components/WidgetCard';
 
 export const runtime = 'nodejs';
@@ -17,12 +17,12 @@ export default async function WidgetPortoPage({ params }: { params: { porto: str
   if (!port) notFound();
 
   const now = new Date();
-  const hoje = brtNow(now).dateStr;
+  const hoje = localNow(now, port.utcOffsetMin).dateStr;
   // Inclui amanhã: depois da última maré do dia a próxima é a do dia seguinte.
   const eventos = unpackEventos(getEventosPacked(port, addDays(hoje, -1), addDays(hoje, 2)));
-  const { nextHigh, nextLow } = getTideNow(eventos, now);
+  const { nextHigh, nextLow } = getTideNow(eventos, now, port.utcOffsetMin);
 
-  const updatedAt = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+  const updatedAt = new Date(now.getTime() + (port.utcOffsetMin ?? BRT_OFFSET_MIN) * 60_000).toISOString().slice(11, 16);
 
   return (
     <WidgetCard

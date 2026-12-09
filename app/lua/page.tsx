@@ -9,11 +9,18 @@ import { getMoonAge, getMoonPhase, getTideCoefficient } from '@/lib/tideUtils';
 
 export const revalidate = 3600; // ISR: o calendário lunar começa no "hoje" de Brasília
 
-export const metadata: Metadata = {
-  title: 'Fases da Lua e a Maré: Calendário Lunar 2026 | MaréAgora',
-  description: 'Calendário das fases da lua dos próximos 30 dias e como cada fase influencia a maré: sizígia (lua nova e cheia) e quadratura (quartos crescente e minguante).',
-  alternates: { canonical: 'https://mareagora.com.br/lua' },
-};
+/** Ano dentro da função: no topo do módulo ele congelaria no build. */
+function pageTitle() {
+  return `Fases da Lua e a Maré: Calendário Lunar ${getTodayBR().slice(0, 4)} | MaréAgora`;
+}
+
+export function generateMetadata(): Metadata {
+  return {
+    title: pageTitle(),
+    description: 'Calendário das fases da lua dos próximos 30 dias e como cada fase influencia a maré: sizígia (lua nova e cheia) e quadratura (quartos crescente e minguante).',
+    alternates: { canonical: 'https://mareagora.com.br/lua' },
+  };
+}
 
 function formatDatePt(date: Date) {
   return date.toLocaleDateString('pt-BR', {
@@ -72,7 +79,7 @@ export default function Page() {
       <SchemaGenerator
         type="WebPage"
         url="https://mareagora.com.br/lua"
-        title="Fases da Lua e a Maré: Calendário Lunar 2026 | MaréAgora"
+        title={pageTitle()}
         description="Calendário das fases da lua dos próximos 30 dias e como cada fase influencia a maré."
         faq={faq}
       />

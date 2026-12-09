@@ -19,6 +19,7 @@ import { generateSEOContent, getSolunarPeriodos } from '@/lib/seo/content-genera
 import { getSeaConditionsSummary } from '@/lib/seo/sea-conditions';
 import { getEventosDia, getEventosPacked } from '@/lib/mare';
 import { addDaysBR } from '@/lib/dateBR';
+import { BRT_OFFSET_MIN, localNow } from '@/lib/tideNow';
 import { calcFishingScore } from '@/lib/fishingScore';
 import SeoOverviewTicker from '@/components/SeoOverviewTicker';
 import TideHighlight from '@/components/TideHighlight';
@@ -42,7 +43,7 @@ function buildTideSnippet(
   highlight?: 'piscinas-naturais' | 'amplitude'
 ): string | null {
   try {
-    const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+    const hoje = localNow(new Date(), port.utcOffsetMin).dateStr;
     const eventos = getEventosDia(port, hoje);
     if (!eventos || eventos.length === 0) return null;
     const dd = `${hoje.slice(8, 10)}/${hoje.slice(5, 7)}`;
@@ -196,9 +197,9 @@ export default async function PortPage({ params }: { params: { slug: string, cid
 
   const portDescription = getPortoDescription(slug);
   const ano = new Date().getFullYear();
-  // Data de "hoje" no fuso de Brasília, calculada uma única vez aqui no
+  // Data de "hoje" no fuso do porto (Brasília, salvo ilhas), calculada uma única vez aqui no
   // servidor e repassada como prop (ver comentário em PortPageContent.tsx).
-  const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const todayStr = localNow(new Date(), port.utcOffsetMin).dateStr;
 
   const config = portosConfig[slug];
   const categoria = config?.category ?? 'turismo';
@@ -210,7 +211,7 @@ export default async function PortPage({ params }: { params: { slug: string, cid
 
   // Data de hoje no fuso de Brasília (para AI Overview, SEO) — mesma lógica
   // do todayStr acima, evitando que o dia UTC (à frente de -03:00) desloque a data.
-  const dataHoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const dataHoje = todayStr;
 
   // NOVO: busca ondas/vento no servidor, com o mesmo revalidate da página,
   // para que o texto de SEO e o FAQ (JSON-LD) tragam números reais no HTML
@@ -228,7 +229,6 @@ export default async function PortPage({ params }: { params: { slug: string, cid
   if (seaData) {
     const brNow = new Date();
     const brHour = Number(brNow.toLocaleTimeString('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit' }));
-    const brMinute = Number(brNow.toLocaleTimeString('en-GB', { timeZone: 'America/Sao_Paulo', minute: '2-digit' }));
     const wh = seaData.marineHourly.wave_height?.[brHour];
     const wp = seaData.marineHourly.wave_period?.[brHour];
     const ws = seaData.windHourly.windspeed_10m?.[brHour];
@@ -240,8 +240,8 @@ export default async function PortPage({ params }: { params: { slug: string, cid
       const pesca = calcFishingScore(
         eventos,
         { waveHeight: wh, wavePeriod: wp ?? 0, windSpeed: ws },
-        -180, // Brasília (UTC-3), mesmo fuso usado no resto da página
-        brHour * 60 + brMinute,
+        port.utcOffsetMin ?? BRT_OFFSET_MIN,
+        localNow(brNow, port.utcOffsetMin).minutes,
         undefined, // tradutor padrão (PT_REASONS)
         periodos
       );
@@ -270,6 +270,7 @@ export default async function PortPage({ params }: { params: { slug: string, cid
       <SeoOverviewTicker
         title="Visão Geral Hoje"
         dateStr={dataHoje}
+        utcOffsetMin={port.utcOffsetMin}
         text={seoText}
       />
       {/* Aviso de previsão estimada (só locais sem marégrafo próprio). Fica fora de

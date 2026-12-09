@@ -17,10 +17,12 @@ type Props = {
   port: PortoMeta;
   /** Defasagem da praia em relação à estação de referência */
   offsetMinutes?: number;
+  /** Fuso do local em minutos; ausente = Brasília */
+  utcOffsetMin?: number;
   index?: number;
 };
 
-export default function TideCardLive({ port, offsetMinutes = 0, index = 0 }: Props) {
+export default function TideCardLive({ port, offsetMinutes = 0, utcOffsetMin, index = 0 }: Props) {
   const [tideData, setTideData] = useState<RawEvento[] | null>(null);
   const [height, setHeight] = useState<number | null>(null);
   const [rising, setRising] = useState<boolean>(true);
@@ -49,7 +51,7 @@ export default function TideCardLive({ port, offsetMinutes = 0, index = 0 }: Pro
   useEffect(() => {
     function update() {
       if (!tideData) return;
-      const now = getTideNow(tideData, new Date());
+      const now = getTideNow(tideData, new Date(), utcOffsetMin);
       if (now.height === null) return;
       setHeight(now.height);
       setRising(now.rising ?? true);
@@ -59,7 +61,7 @@ export default function TideCardLive({ port, offsetMinutes = 0, index = 0 }: Pro
     update();
     const interval = setInterval(update, 60000);
     return () => clearInterval(interval);
-  }, [tideData]);
+  }, [tideData, utcOffsetMin]);
 
   const isLoading = height === null;
 

@@ -32,7 +32,11 @@ const nextConfig = {
 
     try {
       const redirectsData = readFileSync(resolve('./redirects.json'), 'utf8');
-      return [...wwwToApex, ...JSON.parse(redirectsData)];
+      const mareIndex = [
+        { source: '/mare', destination: '/portos', permanent: true },
+        { source: '/mare/:estado', destination: '/estados/:estado', permanent: true },
+      ];
+      return [...wwwToApex, ...JSON.parse(redirectsData), ...mareIndex];
     } catch (e) {
       console.warn('Could not load redirects.json, skipping dynamic redirects');
       return wwwToApex;

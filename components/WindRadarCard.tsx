@@ -32,7 +32,7 @@ export default function WindRadarCard({ lat, lon }: WindRadarCardProps) {
       </div>
       
       <div className="flex-1 relative w-full min-h-[280px] rounded-2xl overflow-hidden bg-slate-900 border border-white/5 shadow-inner">
-        <iframe
+        <iframe loading="lazy"
           src={windyUrl}
           width="100%"
           height="100%"

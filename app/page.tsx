@@ -10,8 +10,8 @@ import { AD_SLOTS } from '@/lib/adConfig';
 import SchemaGenerator from '@/components/seo/SchemaGenerator';
 import HomeFaq from '@/components/HomeFaq';
 import { PORTS, getPortBySlug } from '@/lib/ports';
-import { getEventosDia } from '@/lib/mare';
-import { brtNow } from '@/lib/tideNow';
+import { getEventosDia, getEventosPacked } from '@/lib/mare';
+import { addDays, brtNow } from '@/lib/tideNow';
 import { getHomeConditions } from '@/lib/homeConditions';
 
 export const revalidate = 3600; // ISR: classificação "hoje" não pode congelar no build
@@ -53,6 +53,7 @@ export default async function Home() {
       <HomeHero
         todayDate={todayDate}
         todayEvents={todayEvents.map(({ hora, altura_m, tipo }) => ({ hora, altura_m, tipo }))}
+        referenceTideData={referencePort ? getEventosPacked(referencePort, addDays(todayDate, -2), addDays(todayDate, 60)) : ''}
         conditions={conditions}
       />
 

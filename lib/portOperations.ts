@@ -9,8 +9,8 @@
  * usados apenas pelos componentes em `components/port-operations/*`.
  */
 
-import type { MareEvento } from './mare';
-import { tideAtMinute, degToCompass, type TideEvent } from './tideUtils';
+import { degToCompass } from './tideUtils';
+import { heightAt, type TimelineEvent } from './tideNow';
 import { getPortOperationsConfig, type PortOperationsConfig } from '@/data/port-operations-config';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -179,16 +179,18 @@ function nearestHourlyValue(series: number[] | undefined, isoTimes: string[] | u
 }
 
 export function buildOperationalPoints(
-  tides: (MareEvento | TideEvent)[],
+  /** Linha do tempo com o dia anterior e o seguinte (timelineFor), t = 0 em 00:00 do dia. */
+  timeline: TimelineEvent[],
   baseDate: string,
   config: PortOperationsConfig,
   hourly?: HourlySeries
 ): OperationalPoint[] {
-  if (!tides || tides.length === 0) return [];
+  if (timeline.length === 0) return [];
   const points: OperationalPoint[] = [];
 
   for (let minute = 0; minute < 1440; minute += 30) {
-    const tideHeight = tideAtMinute(minute, tides as TideEvent[]);
+    const tideHeight = heightAt(timeline, minute);
+    if (tideHeight === null) continue; // fora da tábua: não inventa altura
     const windSpeed = nearestHourlyValue(hourly?.windSpeed, hourly?.time, minute, baseDate);
     const waveHeight = nearestHourlyValue(hourly?.waveHeight, hourly?.time, minute, baseDate);
     const index = computeOperationalIndex(tideHeight, windSpeed, waveHeight, config);

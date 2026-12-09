@@ -154,7 +154,7 @@ export default function PraiaPagina({ params }: { params: { slug: string } }) {
               <span className="pp-live-dot" /> Condições atuais
             </h2>
             <div className="pp-conditions-stack">
-              <TideCardLive port={praia.porto} />
+              <TideCardLive port={praia.porto} offsetMinutes={port?.offsetMinutes} />
               {port && <BeachConditions lat={port.lat} lon={port.lon} />}
             </div>
           </section>

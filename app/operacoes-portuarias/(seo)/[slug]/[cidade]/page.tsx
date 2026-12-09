@@ -5,6 +5,8 @@ import { portosConfig } from '@/data/porto-seo-config';
 import { getStateSlug, getStateName } from '@/lib/states';
 import PortOperationsPage from '@/components/port-operations/PortOperationsPage';
 import SchemaGenerator from '@/components/seo/SchemaGenerator';
+import { getEventosPacked } from '@/lib/mare';
+import { addDaysBR } from '@/lib/dateBR';
 import { generateSEOContent } from '@/lib/seo/content-generator';
 
 export const revalidate = 21600; // regenera a página a cada 6h (ISR), evita data congelada do build — reduzido de 1h p/ diminuir ISR Writes/CPU no free tier
@@ -82,7 +84,11 @@ export default function Page({ params }: { params: { slug: string, cidade: strin
         </div>
       </div>
 
-      <PortOperationsPage slug={slug} todayStr={todayStr} />
+      <PortOperationsPage
+        slug={slug}
+        todayStr={todayStr}
+        tideData={getEventosPacked(port, addDaysBR(todayStr, -2), addDaysBR(todayStr, 60))}
+      />
     </>
   );
 }

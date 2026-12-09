@@ -41,10 +41,11 @@ export default async function sitemap({ id }: { id: string }): Promise<MetadataR
   }
 
   if (id === 'portos') {
-    return PORTS.filter(p => !p.referencePortSlug && (p.name.toLowerCase().includes('porto') || p.name.toLowerCase().includes('terminal'))).map(p => ({
-      url: `${base}/operacoes-portuarias/${getStateSlug(p.state)}/${p.slug}`,
-      lastModified: tideDataDate(),
-    }));
+    return PORTS.filter(p => !p.referencePortSlug && (p.name.toLowerCase().includes('porto') || p.name.toLowerCase().includes('terminal'))).flatMap(p => [
+      // A tábua de maré do porto (página principal) e o painel de operações.
+      { url: `${base}/mare/${getStateSlug(p.state)}/${p.slug}`, lastModified: tideDataDate() },
+      { url: `${base}/operacoes-portuarias/${getStateSlug(p.state)}/${p.slug}`, lastModified: tideDataDate() },
+    ]);
   }
 
   if (id === 'estados') {
@@ -97,13 +98,7 @@ export default async function sitemap({ id }: { id: string }): Promise<MetadataR
     '/lugares-de-pesca',
   ];
 
-  return [
-    ...staticRoutes.map(route => ({
-      url: `${base}${route}`,
-    })),
-    {
-      url: `${base}/tide/fishing-guide`,
-      lastModified: new Date('2026-08-26'),
-    },
-  ];
+  return staticRoutes.map(route => ({
+    url: `${base}${route}`,
+  }));
 }

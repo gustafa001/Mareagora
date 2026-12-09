@@ -63,6 +63,15 @@ export function generateSEOContent(port: Port, date: string, sea?: SeaConditions
   // não só depois da hidratação. Usa offset -180 (BRT) por padrão, igual
   // ao resto do site (SolunarTable também assume BRT hoje).
   const inicioDia = inicioDiaLocal(date);
+
+  // Dia fora da tábua importada: não inventa amplitude nem força da maré.
+  if (eventos.length === 0) {
+    return {
+      text: `A tábua de marés de ${port.name} (${port.state}) para ${date.split('-').reverse().join('/')} ainda não está disponível.`,
+      faq: [],
+    };
+  }
+
   const periodos = getSolunarPeriodos(port, date);
   const idadeLua = getIdadeLua(inicioDia);
   const solunar = getAvaliacaoSolunar(idadeLua, periodos, eventos);

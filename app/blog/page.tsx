@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getPosts } from '@/lib/blog';
+import { getPostCards, getPostIndex } from '@/lib/blog';
 import NavBar from '@/components/NavBar';
 
 export const metadata: Metadata = {
@@ -49,17 +49,17 @@ function formatDate(dateStr: string): string {
 }
 
 export default function BlogPage({ searchParams }: { searchParams: { page?: string } }) {
-  const allPosts = getPosts();
+  const totalPosts = getPostIndex().length;
   const page = parseInt(searchParams.page ?? '1');
   const limit = 12;
-  const totalPages = Math.ceil(allPosts.length / limit);
+  const totalPages = Math.ceil(totalPosts / limit);
   
   // Featured post is always the very first one in the sorted list
-  const featuredPost = allPosts[0];
+  const [featuredPost] = getPostCards(0, 1);
   
   // To avoid duplication on page 1, we skip the first post in the grid
   const startIndex = (page - 1) * limit + (page === 1 ? 1 : 0);
-  const posts = allPosts.slice(startIndex, page * limit + (page === 1 ? 1 : 0));
+  const posts = getPostCards(startIndex, page * limit + (page === 1 ? 1 : 0));
 
   return (
     <div className="min-h-screen" style={{ background: 'var(--ocean)' }}>
@@ -178,7 +178,7 @@ export default function BlogPage({ searchParams }: { searchParams: { page?: stri
                     >
                       {post.category}
                     </span>
-                    {allPosts[0].slug === post.slug && (
+                    {featuredPost.slug === post.slug && (
                        <span className="text-[10px] font-bold text-blue-400 uppercase tracking-widest">Novo</span>
                     )}
                   </div>

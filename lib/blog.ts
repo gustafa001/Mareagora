@@ -24,15 +24,24 @@ function getSlug(filename: string): string {
   return filename.replace(/\.mdx?$/, '');
 }
 
-export function getPosts(): BlogPost[] {
+/** Post sem o tempo de leitura, que é caro: conta as palavras do texto inteiro. */
+type PostBase = Omit<BlogPost, 'readingTime'>;
+
+/** O que os cards mostram. Sem `content`: ele iria inteiro no HTML da página. */
+export type PostCard = Omit<BlogPost, 'content'>;
+
+let cache: PostBase[] | null = null;
+
+/** Todos os posts, do mais novo para o mais antigo. */
+function loadPosts(): PostBase[] {
+  // Os arquivos não mudam depois do deploy; em dev, relê para refletir edições.
+  if (cache && process.env.NODE_ENV === 'production') return cache;
+
   const files = fs.readdirSync(BLOG_DIR).filter((f) => f.endsWith('.mdx') || f.endsWith('.md'));
 
   const posts = files.map((filename) => {
-    const filepath = path.join(BLOG_DIR, filename);
-    const raw = fs.readFileSync(filepath, 'utf-8');
+    const raw = fs.readFileSync(path.join(BLOG_DIR, filename), 'utf-8');
     const { data, content } = matter(raw);
-    const stats = readingTime(content);
-
     const date = (data.date as string) ?? '2026-01-01';
 
     return {
@@ -45,14 +54,29 @@ export function getPosts(): BlogPost[] {
       tags: Array.isArray(data.tags) ? (data.tags as string[]) : [],
       excerpt: (data.excerpt as string) ?? '',
       content,
-      readingTime: stats.text,
       noindex: data.noindex === true,
-    } satisfies BlogPost;
+    } satisfies PostBase;
   });
 
-  return posts.sort(
+  cache = posts.sort(
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
   );
+  return cache;
+}
+
+/** Calcula o tempo de leitura só dos posts que serão mostrados. */
+function toCard({ content, ...post }: PostBase): PostCard {
+  return { ...post, readingTime: readingTime(content).text };
+}
+
+/** Lista para navegação e sitemap, sem texto nem tempo de leitura. */
+export function getPostIndex(): Omit<PostBase, 'content'>[] {
+  return loadPosts().map(({ content: _content, ...post }) => post);
+}
+
+/** Cards dos posts de `start` (inclusive) a `end` (exclusive), do mais novo ao mais antigo. */
+export function getPostCards(start: number, end: number): PostCard[] {
+  return loadPosts().slice(start, end).map(toCard);
 }
 
 export function getPost(slug: string): BlogPost | null {
@@ -89,8 +113,8 @@ export function getRelatedPosts(
   category: string,
   tags: string[],
   limit = 3
-): BlogPost[] {
-  const all = getPosts().filter((p) => p.slug !== currentSlug);
+): PostCard[] {
+  const all = loadPosts().filter((p) => p.slug !== currentSlug);
 
   const scored = all.map((p) => {
     let score = 0;
@@ -100,11 +124,11 @@ export function getRelatedPosts(
   });
 
   scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, limit).map((s) => s.post);
+  return scored.slice(0, limit).map((s) => toCard(s.post));
 }
 
-export function getPostsByPort(port: Port, limit = 3): { posts: BlogPost[], strategy: 'specific' | 'generic' } {
-  const all = getPosts();
+export function getPostsByPort(port: Port, limit = 3): { posts: PostCard[], strategy: 'specific' | 'generic' } {
+  const all = loadPosts();
   const slug = port.slug;
   const state = port.state.toLowerCase();
   const region = port.region;
@@ -152,7 +176,7 @@ export function getPostsByPort(port: Port, limit = 3): { posts: BlogPost[], stra
   if (relevantScored.length > 0 && relevantScored[0].score >= 5) {
     // Temos pelo menos match de Estado ou Porto
     return {
-      posts: relevantScored.slice(0, limit).map(s => s.post),
+      posts: relevantScored.slice(0, limit).map(s => toCard(s.post)),
       strategy: 'specific'
     };
   }
@@ -164,8 +188,8 @@ export function getPostsByPort(port: Port, limit = 3): { posts: BlogPost[], stra
 
   return {
     posts: comAlgumScore.length > 0
-      ? comAlgumScore.slice(0, limit).map(s => s.post)
-      : all.slice(0, limit),
+      ? comAlgumScore.slice(0, limit).map(s => toCard(s.post))
+      : all.slice(0, limit).map(toCard),
     strategy: 'generic'
   };
 }

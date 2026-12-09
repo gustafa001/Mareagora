@@ -63,6 +63,7 @@ function shiftDt(dt: string, offsetMinutes: number): string {
 }
 
 export function deslocarEventos(eventos: RawEvento[], offsetMinutes = 0): RawEvento[] {
+  if (!offsetMinutes) return eventos; // maioria dos portos: evita copiar o ano inteiro
   return eventos.map(ev => ({ ...ev, dt: shiftDt(ev.dt, offsetMinutes) }));
 }
 

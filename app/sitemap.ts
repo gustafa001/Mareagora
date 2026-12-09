@@ -1,7 +1,7 @@
 import { MetadataRoute } from 'next';
 import { PORTS } from '@/lib/ports';
 import { getStateSlug } from '@/lib/states';
-import { getPosts } from '@/lib/blog';
+import { getPostIndex } from '@/lib/blog';
 
 const base = 'https://mareagora.com.br';
 
@@ -60,7 +60,7 @@ export default async function sitemap({ id }: { id: string }): Promise<MetadataR
   }
 
   if (id === 'blog') {
-    return getPosts().filter(p => !p.noindex).map(p => ({
+    return getPostIndex().filter(p => !p.noindex).map(p => ({
       url: `${base}/blog/${p.slug}`,
       lastModified: new Date(p.updatedAt),
     }));

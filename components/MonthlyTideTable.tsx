@@ -28,9 +28,14 @@ interface MonthlyTideTableProps {
   /** Estação da Marinha (/api/tide/[id]) e defasagem da praia em relação a ela. */
   estacaoId?: string;
   offsetMinutes?: number;
+  /** Pedido de fora da tabela para mostrar um mês (0-11), como o aviso do ano seguinte. */
+  abrirEm?: { ano: number; mes: number } | null;
 }
 
-export default function MonthlyTideTable({ eventos, portName, lat, lon, state = "", referencePort, initialDateStr, utcOffsetMin, anosDisponiveis, estacaoId, offsetMinutes = 0 }: MonthlyTideTableProps) {
+/** Largura (px) da imagem baixada, igual no celular e no PC. */
+const LARGURA_IMAGEM = 860;
+
+export default function MonthlyTideTable({ eventos, portName, lat, lon, state = "", referencePort, initialDateStr, utcOffsetMin, anosDisponiveis, estacaoId, offsetMinutes = 0, abrirEm }: MonthlyTideTableProps) {
   const { lang, s } = useT();
   const weekdays = lang === 'en' ? WEEKDAYS_EN : WEEKDAYS;
   const monthNames = lang === 'en' ? MONTHS_EN : MONTHS;
@@ -46,6 +51,12 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
     const n = new Date();
     setNow(n);
   }, []);
+
+  useEffect(() => {
+    if (!abrirEm) return;
+    setSelectedYear(abrirEm.ano);
+    setSelectedMonth(abrirEm.mes);
+  }, [abrirEm]);
 
   const tabelaRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -144,20 +155,43 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
   }
 
   async function handleDownloadImage() {
-    if (exportando || semTabua || !tabelaRef.current || !scrollRef.current || selectedMonth === null || selectedYear === null) return;
+    if (exportando || semTabua || !tabelaRef.current || selectedMonth === null || selectedYear === null) return;
     setExportando("imagem");
 
-    const prevMaxHeight = scrollRef.current.style.maxHeight;
-    const prevOverflowY = scrollRef.current.style.overflowY;
-    scrollRef.current.style.maxHeight = "none";
-    scrollRef.current.style.overflowY = "visible";
+    // O html2canvas mede a linha de base do texto com um <img> temporário no <body>, e o
+    // `img { display: block }` do Tailwind falseia a medida: os números sairiam deslocados.
+    const ajusteTexto = document.createElement("style");
+    ajusteTexto.textContent = 'body > div[style*="visibility: hidden"] > img { display: inline !important; }';
+    document.head.appendChild(ajusteTexto);
 
     try {
       const { default: html2canvas } = await import("html2canvas");
+      // Meses com muitas marés ficam altos: limita a escala para caber no canvas do iPhone (~16 MP).
+      const linhas = rows.reduce((n, r) => n + Math.max(1, Math.ceil(r.mares.length / 4)), 0);
+      const alturaEstimada = 300 + linhas * 90;
       const canvas = await html2canvas(tabelaRef.current, {
         backgroundColor: "#0f172a",
-        scale: 2,
+        scale: Math.min(2, Math.sqrt(15_000_000 / (LARGURA_IMAGEM * alturaEstimada))),
         useCORS: true,
+        // Tudo é ajustado na cópia que o html2canvas desenha; a página não muda.
+        // Largura de PC: no celular a imagem sai com todas as colunas.
+        windowWidth: 1280,
+        onclone: (_doc, copia) => {
+          copia.style.width = `${LARGURA_IMAGEM}px`;
+          copia.style.boxShadow = "none"; // a sombra interna sairia como uma moldura cinza
+          copia.style.borderRadius = "0";
+          copia.querySelectorAll<HTMLElement>("[data-tabua-rolagem]").forEach(el => {
+            el.style.maxHeight = "none";
+            el.style.overflow = "visible";
+          });
+          copia.querySelectorAll<HTMLElement>("thead, th, td").forEach(el => { el.style.position = "static"; });
+          // O html2canvas corta o texto dos <select>: troca por texto comum.
+          const periodo = copia.querySelector<HTMLElement>("[data-tabua-periodo]");
+          if (periodo) {
+            periodo.textContent = `${monthNames[selectedMonth]} ${selectedYear}`;
+            periodo.style.cssText = "color:#e2e8f0;font-weight:700;font-size:1rem";
+          }
+        },
       });
       const link = document.createElement("a");
       const nome = `tabua-de-mare-${portName.toLowerCase().replace(/\s+/g, "-")}-${monthNames[selectedMonth].toLowerCase()}-${selectedYear}.png`;
@@ -168,8 +202,7 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
       console.error("[MonthlyTideTable] Erro ao gerar imagem:", err);
       alert(s.imageError);
     } finally {
-      scrollRef.current.style.maxHeight = prevMaxHeight;
-      scrollRef.current.style.overflowY = prevOverflowY;
+      ajusteTexto.remove();
       setExportando(null);
     }
   }
@@ -209,6 +242,7 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
             <span style={{ color: "#60a5fa", fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.5px" }}>▲ {s.high}</span>
             <span style={{ color: "#fb923c", fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.5px" }}>▼ {s.low}</span>
           </div>
+          <div data-tabua-periodo style={{ display: "contents" }}>
           <select
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(Number(e.target.value))}
@@ -231,6 +265,7 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
           >
             {availableYears.map(y => <option key={y} value={y} style={{ background: "#1e293b" }}>{y}</option>)}
           </select>
+          </div>
         </div>
       </div>
 
@@ -318,7 +353,7 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
 
       {/* Table */}
       <div style={{ position: "relative" }}>
-      <div ref={scrollRef} style={{ overflowX: "auto", overflowY: "auto", maxHeight: "75vh", WebkitOverflowScrolling: "touch" }}>
+      <div ref={scrollRef} data-tabua-rolagem style={{ overflowX: "auto", overflowY: "auto", maxHeight: "75vh", WebkitOverflowScrolling: "touch" }}>
         <table className="tabua-mes" style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead style={{ position: "sticky", top: 0, zIndex: 10, background: "#0f172a", boxShadow: "0 2px 4px rgba(0,0,0,0.5)" }}>
             <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>

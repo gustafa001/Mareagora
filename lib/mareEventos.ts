@@ -92,6 +92,12 @@ export function anosDaTabua(eventos: RawEvento[]): number[] {
   return Array.from(new Set(eventos.map(ev => Number(ev.dt.slice(0, 4))))).sort((a, b) => a - b);
 }
 
+/** Ano seguinte ao de `hoje` (AAAA-MM-DD), se a tábua dele já foi importada. */
+export function proximoAnoDisponivel(anos: number[], hoje: string): number | null {
+  const proximo = Number(hoje.slice(0, 4)) + 1;
+  return anos.includes(proximo) ? proximo : null;
+}
+
 // ───────────────────────── Formato compacto servidor → cliente ─────────────
 
 function dtToMin(dt: string): number {

@@ -43,8 +43,9 @@ def ler_pdf(caminho):
     ano = int(cab[2])
 
     eventos, dias, mes, dia = [], set(), None, None
-    # O número da página abre cada folha; nas primeiras tem 2 dígitos e pareceria um dia.
+    # O número da página abre ou fecha cada folha; com 2 dígitos pareceria um dia.
     corpo = re.sub(r'(^|\f)\s*\d{1,3}\s*\n', r'\1\n', texto)
+    corpo = re.sub(r'(Original\s*\n)\d{1,3}\s*(?=\f|$)', r'\1', corpo)
     for linha in (l.strip() for l in corpo.splitlines()):
         if linha in MESES:
             mes, dia = MESES.index(linha) + 1, None
@@ -70,7 +71,8 @@ def ler_pdf(caminho):
     eventos.sort(key=lambda e: e['dt'])
     for a, b in zip(eventos, eventos[1:]):
         passo = (dt.datetime.fromisoformat(b['dt']) - dt.datetime.fromisoformat(a['dt'])).total_seconds() / 3600
-        if not 0 < passo <= 16:
+        # Na Antártida (Ferraz) há dias de duas marés com mais de 16 h entre elas.
+        if not 0 < passo <= 18:
             raise ValueError(f'intervalo suspeito: {a["dt"]} -> {b["dt"]}')
     return {'nome': cab[1], 'ano': ano, 'lat': graus(lat[1]), 'lon': graus(lon[1]),
             'fuso': float(lon[2].replace(',', '.')), 'nivel': float(nivel[1].replace(',', '.')), 'eventos': eventos}
@@ -83,6 +85,10 @@ def achar_estacao(pdf):
         dist = max(abs(meta['latitude'] - pdf['lat']), abs(meta['longitude'] - pdf['lon']))
         if dist < 0.03 and meta['tz_offset'] == pdf['fuso'] and abs(meta['nivel_medio_m'] - pdf['nivel']) < 0.02:
             candidatas.append((dist, arq))
+    candidatas.sort()
+    # Estações vizinhas (as barras de Paranaguá): vale a mais próxima, se for bem mais próxima.
+    if len(candidatas) > 1 and candidatas[0][0] < 0.005 and candidatas[1][0] > 4 * candidatas[0][0]:
+        candidatas = candidatas[:1]
     if len(candidatas) != 1:
         raise ValueError(f'estação não identificada ({len(candidatas)} candidatas) para {pdf["nome"]}')
     return candidatas[0][1]

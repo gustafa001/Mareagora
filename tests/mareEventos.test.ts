@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PORTS } from '../lib/ports';
 import { buildMonthRows } from '../lib/monthlyTideCalc';
+import { atualizarAnos, tideTitle } from '../lib/seo/tideTitle';
 import { anosDaTabua, deslocarEventos, eventosDoAno, packEventos, proximoAnoDisponivel, unpackEventos, type RawEvento } from '../lib/mareEventos';
 import { addDays, computeTideNow, heightAt, timelineFor } from '../lib/tideNow';
 import { juntarAno, problemaNaTabua } from '../scripts/download-mare.mjs';
@@ -109,4 +110,27 @@ test('aviso do ano seguinte aparece só enquanto ele é o próximo', () => {
   assert.equal(proximoAnoDisponivel([2026, 2027], '2026-12-31'), 2027);
   assert.equal(proximoAnoDisponivel([2026, 2027], '2027-01-01'), null);
   assert.equal(proximoAnoDisponivel([2026], '2026-12-10'), null);
+});
+
+test('título inclui o ano seguinte sem passar de 60 caracteres nem perder "Hoje"', () => {
+  const op = ['Maré Alta e Baixa Hoje', 'Horários de Hoje', 'Maré Hoje'];
+  assert.equal(tideTitle('Guarujá', 2026, 2027, op), 'Tábua de Maré Guarujá 2026 e 2027 — Maré Alta e Baixa Hoje');
+  assert.equal(tideTitle('Guarujá', 2027, null, op), 'Tábua de Maré Guarujá 2027 — Maré Alta e Baixa Hoje');
+  // Sufixo próprio do local vale mais que o ano seguinte.
+  assert.equal(
+    tideTitle('Maragogi', 2026, 2027, ['Horário das Piscinas Naturais', ...op]),
+    'Tábua de Maré Maragogi 2026 — Horário das Piscinas Naturais',
+  );
+  for (const p of PORTS) {
+    const antes = tideTitle(p.cityName, 2026, null, op);
+    const depois = tideTitle(p.cityName, 2026, 2027, op);
+    assert.ok(depois.length <= 60, depois);
+    assert.equal(/Hoje/.test(depois), /Hoje/.test(antes), depois);
+  }
+});
+
+test('descrições trocam o ano fixo pelos anos da tábua', () => {
+  assert.equal(atualizarAnos('marés de Santos para hoje e 2026. Horários', 2026, 2027), 'marés de Santos para hoje, 2026 e 2027. Horários');
+  assert.equal(atualizarAnos('marés de Santos para hoje e 2026.', 2027, null), 'marés de Santos para hoje e 2027.');
+  assert.equal(atualizarAnos('São Luís (MA) em 2026: preamar', 2026, 2027), 'São Luís (MA) em 2026 e 2027: preamar');
 });

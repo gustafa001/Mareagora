@@ -31,6 +31,7 @@ import { getStateSlug, getStateName, getStatePhrase } from '@/lib/states';
 import TideTodayCard from '@/components/TideTodayCard';
 import { useSeaConditions } from '@/hooks/useSeaConditions';
 import RessacaAlert from '@/components/RessacaAlert';
+import { anosPorExtenso } from '@/lib/seo/tideTitle';
 import { BRT_OFFSET_MIN, getTideNow, formatCountdown, addDays, localNow } from '@/lib/tideNow';
 import { classifyToday } from '@/lib/tideQuality';
 import TideQualityBadge from '@/components/TideQualityBadge';
@@ -228,12 +229,12 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
 
           <div className="flex flex-col gap-2 items-center px-2 text-center pt-12 md:pt-0">
             <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-5xl font-extrabold font-syne leading-tight max-w-4xl text-white drop-shadow-md">
-              Tábua de Maré {seoName} — {ano}
+              Tábua de Maré {seoName} — {anosPorExtenso(ano, proximoAno)}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300/85 font-normal leading-relaxed max-w-2xl px-2">
               Dados oficiais da Marinha do Brasil (DHN)
               {referenceData ? ` · Estação de referência: ${referenceData.name}` : ''}
-              {` · Tábua ${ano} oficial`}
+              {` · Tábua ${anosPorExtenso(ano, proximoAno)} oficial`}
             </p>
             <p className="text-sm sm:text-base md:text-lg opacity-90 font-medium font-syne hidden sm:block text-white/90">
               {seoName} - {ano} | {getStatePhrase(port.state)}

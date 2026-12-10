@@ -2,11 +2,18 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { PORTS } from '@/lib/ports';
+import { getAnosDisponiveis } from '@/lib/mare';
+import { proximoAnoDisponivel } from '@/lib/mareEventos';
+import { brtNow } from '@/lib/tideNow';
+import { tideTitle } from '@/lib/seo/tideTitle';
 import { getStateCodeFromSlug, getStateName, getStateSlug, STATE_MAP } from '@/lib/states';
 import NavBar from '@/components/NavBar';
 import SchemaGenerator from '@/components/seo/SchemaGenerator';
 import { AD_SLOTS } from '@/lib/adConfig';
 import AdSlot from '@/components/ads/AdSlot';
+
+// Uma vez por dia: o ano do título precisa virar em 1º/1 mesmo sem deploy.
+export const revalidate = 86400;
 
 // Gera uma página estática para cada estado que tenha ao menos um porto/cidade cadastrado
 export async function generateStaticParams() {
@@ -19,11 +26,13 @@ export async function generateMetadata({ params }: { params: { estado: string } 
   if (!stateCode) return { title: 'Estado não encontrado' };
 
   const stateName = getStateName(stateCode);
-  const ano = new Date().getFullYear();
+  const hoje = brtNow(new Date()).dateStr;
+  const ano = Number(hoje.slice(0, 4));
   const cidades = PORTS.filter((p) => p.state === stateCode);
+  const proximoAno = cidades.length ? proximoAnoDisponivel(getAnosDisponiveis(cidades[0]), hoje) : null;
   const url = `https://mareagora.com.br/estados/${params.estado}`;
 
-  const title = `Tábua de Maré ${stateName} ${ano} — Cidades e Portos`;
+  const title = tideTitle(stateName, ano, proximoAno, ['Cidades e Portos']);
   const description = `Previsão de maré em ${cidades.length} cidades e portos de ${stateName}. Horários de maré alta e baixa de hoje, coeficientes e dados oficiais da Marinha do Brasil.`;
 
   return {

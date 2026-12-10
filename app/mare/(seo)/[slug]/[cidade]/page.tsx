@@ -17,6 +17,8 @@ import SchemaGenerator from '@/components/seo/SchemaGenerator';
 import { generateSEOContent, getSolunarPeriodos } from '@/lib/seo/content-generator';
 import { getSeaConditionsSummary } from '@/lib/seo/sea-conditions';
 import { getEventosDia, getAnosDisponiveis, getEventosPacked } from '@/lib/mare';
+import { proximoAnoDisponivel } from '@/lib/mareEventos';
+import { anosPorExtenso, atualizarAnos, tideTitle } from '@/lib/seo/tideTitle';
 import { addDaysBR } from '@/lib/dateBR';
 import { refreshIntervalFor } from '@/lib/refreshInterval';
 import { BRT_OFFSET_MIN, localNow } from '@/lib/tideNow';
@@ -101,7 +103,10 @@ export async function generateMetadata({ params }: { params: { slug: string, cid
   if (!port || getStateSlug(port.state) !== estado) return { title: 'Local não encontrado' };
 
   const config = portosConfig[slug];
-  const ano = new Date().getFullYear();
+  const hoje = localNow(new Date(), port.utcOffsetMin).dateStr;
+  const ano = Number(hoje.slice(0, 4));
+  const proximoAno = proximoAnoDisponivel(getAnosDisponiveis(port), hoje);
+  const anos = anosPorExtenso(ano, proximoAno);
   const url = `https://mareagora.com.br/mare/${estado}/${slug}`;
   const ogImage = `https://mareagora.com.br/opengraph-image.png`;
 
@@ -119,10 +124,10 @@ export async function generateMetadata({ params }: { params: { slug: string, cid
   const estimatedRefName = estimated ? (getReferencePort(port)?.cityName ?? null) : null;
 
   const defaultDesc = isCommercial
-    ? `Tábua de marés de ${seoName}, ${port.state} para ${ano}. Previsão de maré alta e baixa, horários e coeficientes oficiais com dados da Marinha do Brasil (CHM).`
+    ? `Tábua de marés de ${seoName}, ${port.state} para ${anos}. Previsão de maré alta e baixa, horários e coeficientes oficiais com dados da Marinha do Brasil (CHM).`
     : estimated
-      ? `Previsão estimada de marés de ${seoName}, ${port.state} para ${ano}${estimatedRefName ? `, a partir da estação de ${estimatedRefName}` : ''}. Horários de maré alta e baixa para surf, pesca e atividades na praia.`
-      : `Tábua de marés de ${seoName}, ${port.state} para ${ano}. Horários de maré alta e baixa para surf, pesca e atividades na praia. Fonte: Marinha do Brasil.`;
+      ? `Previsão estimada de marés de ${seoName}, ${port.state} para ${anos}${estimatedRefName ? `, a partir da estação de ${estimatedRefName}` : ''}. Horários de maré alta e baixa para surf, pesca e atividades na praia.`
+      : `Tábua de marés de ${seoName}, ${port.state} para ${anos}. Horários de maré alta e baixa para surf, pesca e atividades na praia. Fonte: Marinha do Brasil.`;
 
   // Sufixo curto para o título caber em 60 caracteres junto com keyword + ano.
   // Remove "Oficiais" e ano repetido no sufixo, pois o base já injeta o ano.
@@ -132,26 +137,14 @@ export async function generateMetadata({ params }: { params: { slug: string, cid
     .replace(/\s{1,2}\d{4}$/i, '')
     .trim();
 
-  const base = `Tábua de Maré ${seoName} ${ano}`;
-  const SEP = ' — ';
+  // Escolhe o melhor sufixo que cabe em 60 caracteres e, quando a tábua do ano
+  // seguinte já foi importada, inclui os dois anos (ver lib/seo/tideTitle.ts).
+  const title = tideTitle(seoName, ano, proximoAno, [suffix, suffix.split(' — ')[0].trim(), 'Horários de Hoje', 'Maré Hoje']);
 
-  // Seleciona o melhor sufixo completo que cabe no limite de 60 caracteres,
-  // sem truncar palavras no meio (evita títulos cortados como "Maré Alta e").
-  // Se o sufixo configurado/padrão não couber, testa a primeira parte do sufixo
-  // (antes do travessão) e alternativas progressivamente mais curtas ('Horários de Hoje', 'Maré Hoje').
-  let title = base;
-  if (base.length > 60) {
-    title = base.slice(0, 60).trimEnd();
-  } else {
-    const candidates = Array.from(new Set(
-      [suffix, suffix.split(SEP)[0].trim(), 'Horários de Hoje', 'Maré Hoje'].filter(Boolean)
-    ));
-    const fit = candidates.find(s => `${base}${SEP}${s}`.length <= 60);
-    if (fit) title = `${base}${SEP}${fit}`;
-  }
-
-  const baseDescription = config?.description
-    ? (estimated ? toEstimatedWording(config.description) : config.description)
+  // Os textos de porto-seo-config.ts citam um ano fixo: troca pelo(s) ano(s) atuais.
+  const configDescription = config?.description && atualizarAnos(config.description, ano, proximoAno);
+  const baseDescription = configDescription
+    ? (estimated ? toEstimatedWording(configDescription) : configDescription)
     : defaultDesc;
   const rawTideSnippet = buildTideSnippet(port, seoName, port.state, config?.highlight);
   const tideSnippet = rawTideSnippet && estimated
@@ -161,11 +154,12 @@ export async function generateMetadata({ params }: { params: { slug: string, cid
     ? cutAtWord(`${tideSnippet} ${baseDescription}`, 160)
     : cutAtWord(baseDescription, 160);
 
-  const keywords = config?.keywords
+  const keywords = config?.keywords?.map(k => k.replace(/\b20\d{2}\b/, String(proximoAno ?? ano)))
     ?? [
       `maré ${seoName.toLowerCase()}`,
       `tabua maré ${seoName.toLowerCase()} ${ano}`,
       `tábua de maré ${seoName.toLowerCase()}`,
+      ...(proximoAno ? [`tábua de maré ${seoName.toLowerCase()} ${proximoAno}`] : []),
     ];
 
   return {

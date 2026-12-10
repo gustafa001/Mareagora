@@ -2,10 +2,11 @@
 import { getStateSlug } from "@/lib/states";
 import { PORTS } from "@/lib/ports";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { TideDay } from "@/lib/tideUtils";
 import { WEEKDAYS, WEEKDAYS_EN, MONTHS, coefColor, buildMonthRows } from "@/lib/monthlyTideCalc";
 import { exportTidePdf } from "@/lib/exportTidePdf";
+import { deslocarEventos, eventosDoAno, type RawEvento } from "@/lib/mareEventos";
 import { useT, MONTHS_EN } from "@/lib/tideI18n";
 
 interface MonthlyTideTableProps {
@@ -22,9 +23,14 @@ interface MonthlyTideTableProps {
   initialDateStr?: string;
   /** Offset UTC do local em minutos. Define o "hoje" do local (e não o do navegador). */
   utcOffsetMin?: number;
+  /** Anos com tábua no servidor. Os que não estão em `eventos` são buscados ao escolher. */
+  anosDisponiveis?: number[];
+  /** Estação da Marinha (/api/tide/[id]) e defasagem da praia em relação a ela. */
+  estacaoId?: string;
+  offsetMinutes?: number;
 }
 
-export default function MonthlyTideTable({ eventos, portName, lat, lon, state = "", referencePort, initialDateStr, utcOffsetMin }: MonthlyTideTableProps) {
+export default function MonthlyTideTable({ eventos, portName, lat, lon, state = "", referencePort, initialDateStr, utcOffsetMin, anosDisponiveis, estacaoId, offsetMinutes = 0 }: MonthlyTideTableProps) {
   const { lang, s } = useT();
   const weekdays = lang === 'en' ? WEEKDAYS_EN : WEEKDAYS;
   const monthNames = lang === 'en' ? MONTHS_EN : MONTHS;
@@ -54,10 +60,42 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   }, [now, utcOffsetMin]);
 
+  // A página traz só o ano corrente (HTML e ISR menores). Os outros anos vêm de
+  // /api/tide, que fica em cache na CDN, e só quando alguém os escolhe.
+  const [tabuaCompleta, setTabuaCompleta] = useState<RawEvento[] | null>(null);
+  const [erroTabua, setErroTabua] = useState(false);
+  const mesStr = `${selectedYear}-${String(selectedMonth + 1).padStart(2, "0")}`;
+  const mesNaPagina = useMemo(() => (eventos ?? []).some(e => e.data.startsWith(mesStr)), [eventos, mesStr]);
+  const precisaBuscar = !mesNaPagina && !!estacaoId && !!anosDisponiveis?.includes(selectedYear);
+  const carregando = precisaBuscar && !tabuaCompleta && !erroTabua;
+
+  useEffect(() => {
+    if (!carregando || !estacaoId) return;
+    const ctrl = new AbortController();
+    fetch(`/api/tide/${encodeURIComponent(estacaoId)}`, { signal: ctrl.signal })
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data: { events: RawEvento[] }) => setTabuaCompleta(deslocarEventos(data.events, offsetMinutes)))
+      .catch(err => {
+        if (ctrl.signal.aborted) return;
+        console.error("[MonthlyTideTable] Erro ao buscar a tábua:", err);
+        setErroTabua(true);
+      });
+    return () => ctrl.abort();
+  }, [carregando, estacaoId, offsetMinutes]);
+
+  const eventosTabela = useMemo(
+    () => (precisaBuscar ? (tabuaCompleta ? eventosDoAno(tabuaCompleta, selectedYear) : []) : eventos),
+    [precisaBuscar, tabuaCompleta, selectedYear, eventos],
+  );
+  const semTabua = precisaBuscar && !tabuaCompleta;
+
   const rows = useMemo(() => {
     if (selectedYear === null || selectedMonth === null) return [];
-    return buildMonthRows(eventos, selectedYear, selectedMonth, lat, lon, today, weekdays, utcOffsetMin);
-  }, [eventos, selectedMonth, selectedYear, lat, lon, today, weekdays, utcOffsetMin]);
+    return buildMonthRows(eventosTabela, selectedYear, selectedMonth, lat, lon, today, weekdays, utcOffsetMin);
+  }, [eventosTabela, selectedMonth, selectedYear, lat, lon, today, weekdays, utcOffsetMin]);
 
   // Rola SÓ a caixa da tabela (não a página) até o dia de hoje, deixando o dia
   // anterior visível acima. Em meses sem "hoje", volta ao topo.
@@ -80,14 +118,14 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
   }, [today, selectedMonth, selectedYear]);
 
   const availableYears = useMemo(() => {
-    const years = new Set<number>();
+    const years = new Set<number>(anosDisponiveis);
     if (now) years.add(now.getFullYear());
     if (eventos) eventos.forEach(e => { const y = parseInt(e.data.split('-')[0], 10); if (!isNaN(y)) years.add(y); });
     return Array.from(years).sort();
-  }, [eventos, now]);
+  }, [eventos, now, anosDisponiveis]);
 
   async function handleDownloadPdf() {
-    if (exportando || selectedMonth === null || selectedYear === null) return;
+    if (exportando || semTabua || selectedMonth === null || selectedYear === null) return;
     setExportando("pdf");
     try {
       await exportTidePdf({
@@ -106,7 +144,7 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
   }
 
   async function handleDownloadImage() {
-    if (exportando || !tabelaRef.current || !scrollRef.current || selectedMonth === null || selectedYear === null) return;
+    if (exportando || semTabua || !tabelaRef.current || !scrollRef.current || selectedMonth === null || selectedYear === null) return;
     setExportando("imagem");
 
     const prevMaxHeight = scrollRef.current.style.maxHeight;
@@ -214,7 +252,7 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
         </span>
         <button
           onClick={handleDownloadPdf}
-          disabled={exportando !== null}
+          disabled={exportando !== null || semTabua}
           style={{
             display: "flex", alignItems: "center", gap: "0.4rem",
             background: "rgba(59,130,246,0.12)", border: "1px solid rgba(96,165,250,0.3)",
@@ -227,7 +265,7 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
         </button>
         <button
           onClick={handleDownloadImage}
-          disabled={exportando !== null}
+          disabled={exportando !== null || semTabua}
           style={{
             display: "flex", alignItems: "center", gap: "0.4rem",
             background: "rgba(251,146,60,0.12)", border: "1px solid rgba(251,146,60,0.3)",
@@ -281,12 +319,12 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
       {/* Table */}
       <div style={{ position: "relative" }}>
       <div ref={scrollRef} style={{ overflowX: "auto", overflowY: "auto", maxHeight: "75vh", WebkitOverflowScrolling: "touch" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", minWidth: "520px" }}>
+        <table className="tabua-mes" style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead style={{ position: "sticky", top: 0, zIndex: 10, background: "#0f172a", boxShadow: "0 2px 4px rgba(0,0,0,0.5)" }}>
             <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
-              <th style={{ padding: "0.65rem 1rem", textAlign: "left", fontSize: "0.65rem", fontWeight: 700, letterSpacing: "1.5px", color: "#64748b", textTransform: "uppercase", position: "sticky", left: 0, background: "#0f172a", zIndex: 11, minWidth: "64px" }}>{s.day}</th>
+              <th className="tabua-dia" style={{ textAlign: "left", fontSize: "0.65rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase", position: "sticky", left: 0, background: "#0f172a", zIndex: 11 }}>{s.day}</th>
               {[s.tide1, s.tide2, s.tide3, s.tide4].map(h => (
-                <th key={h} style={{ padding: "0.65rem 0.5rem", textAlign: "center", fontSize: "0.65rem", fontWeight: 700, letterSpacing: "1.5px", color: "#64748b", textTransform: "uppercase", minWidth: "90px" }}>{h}</th>
+                <th key={h} className="tabua-mare" style={{ textAlign: "center", fontSize: "0.65rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>{h}</th>
               ))}
               <th style={{ padding: "0.65rem 0.5rem", textAlign: "center", fontSize: "0.65rem", fontWeight: 700, letterSpacing: "1.5px", color: "#64748b", textTransform: "uppercase", minWidth: "52px", borderLeft: "1px solid rgba(255,255,255,0.06)" }}>{s.coef}</th>
               <th style={{ padding: "0.65rem 0.5rem", textAlign: "center", fontSize: "0.65rem", fontWeight: 700, letterSpacing: "1.5px", color: "#64748b", textTransform: "uppercase", minWidth: "64px" }}>☀ {s.sunrise}</th>
@@ -294,23 +332,64 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => {
+            {semTabua && (
+              <tr>
+                <td colSpan={8} role="status" style={{ padding: "3rem 1rem", textAlign: "center", color: "#94a3b8", fontSize: "0.85rem" }}>
+                  {erroTabua ? s.yearError : s.loadingYear}
+                  {erroTabua && (
+                    <button
+                      onClick={() => setErroTabua(false)}
+                      style={{
+                        marginLeft: "0.75rem", background: "rgba(59,130,246,0.12)", border: "1px solid rgba(96,165,250,0.3)",
+                        color: "#93c5fd", borderRadius: "999px", padding: "0.4rem 0.9rem", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer",
+                      }}
+                    >
+                      {s.tryAgain}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            )}
+            {!semTabua && rows.map((row) => {
               const isSunday = weekdays[0] === row.weekday;
               const isSaturday = weekdays[6] === row.weekday;
               const coefStyle = row.coef !== null ? coefColor(row.coef) : null;
 
+              // Da 5ª maré em diante, outra linha dentro do mesmo dia (a tabela não alarga).
+              const linhas = Math.max(1, Math.ceil(row.mares.length / 4));
+              const fundoLinha = row.isToday
+                ? "rgba(59,130,246,0.16)"
+                : isSunday || isSaturday
+                ? "rgba(255,255,255,0.015)"
+                : "transparent";
+              const celulaMare = (i: number) => {
+                const tide = row.mares[i];
+                if (!tide) return (
+                  <td key={i} className="tabua-mare" style={{ textAlign: "center", color: "#334155", fontSize: "0.85rem" }}>{i < 4 ? "—" : ""}</td>
+                );
+                return (
+                  <td key={i} className="tabua-mare" style={{ textAlign: "center", background: tide.alta ? "rgba(59,130,246,0.05)" : "rgba(251,146,60,0.05)" }}>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1px" }}>
+                      <span style={{ fontSize: "0.5rem", color: tide.alta ? "#60a5fa" : "#fb923c" }}>
+                        {tide.alta ? "▲" : "▼"}
+                        {i >= 4 && <span style={{ marginLeft: "4px", fontSize: "0.58rem", fontWeight: 700, color: "#64748b" }}>{lang === "en" ? `${i + 1}th` : `${i + 1}ª`}</span>}
+                      </span>
+                      <span style={{ fontSize: "0.88rem", fontWeight: 700, color: "#f1f5f9", fontFamily: "var(--font-fira-code), monospace", fontVariantNumeric: "tabular-nums", letterSpacing: "0.3px" }}>{tide.hora}</span>
+                      <span style={{ fontSize: "0.72rem", fontWeight: 600, color: tide.alta ? "#60a5fa" : "#fb923c", fontFamily: "var(--font-fira-code), monospace", fontVariantNumeric: "tabular-nums" }}>{tide.altura_m.toFixed(2)}m</span>
+                    </div>
+                  </td>
+                );
+              };
+
               return (
-                <tr key={row.data} ref={row.isToday ? todayRowRef : undefined} style={{
-                  borderBottom: "1px solid rgba(255,255,255,0.04)",
-                  background: row.isToday
-                    ? "rgba(59,130,246,0.16)"
-                    : isSunday || isSaturday
-                    ? "rgba(255,255,255,0.015)"
-                    : "transparent",
+                <Fragment key={row.data}>
+                <tr ref={row.isToday ? todayRowRef : undefined} style={{
+                  borderBottom: linhas > 1 ? undefined : "1px solid rgba(255,255,255,0.04)",
+                  background: fundoLinha,
                   transition: "background 0.15s",
                 }}>
                   {/* Day cell */}
-                  <td style={{ padding: "0.5rem 1rem", position: "sticky", left: 0, background: row.isToday ? "rgba(30,50,100,0.95)" : "#0f172a", zIndex: 1, borderRight: "1px solid rgba(255,255,255,0.04)", boxShadow: row.isToday ? "inset 3px 0 0 #3b82f6" : undefined }}>
+                  <td rowSpan={linhas} className="tabua-dia" style={{ position: "sticky", left: 0, background: row.isToday ? "rgba(30,50,100,0.95)" : "#0f172a", zIndex: 1, borderRight: "1px solid rgba(255,255,255,0.04)", boxShadow: row.isToday ? "inset 3px 0 0 #3b82f6" : undefined }}>
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "36px" }}>
                       <div style={{
                         width: "30px", height: "30px", borderRadius: "50%",
@@ -325,25 +404,10 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
                     </div>
                   </td>
 
-                  {/* 4 tide columns */}
-                  {Array.from({ length: 4 }).map((_, i) => {
-                    const tide = row.mares[i];
-                    if (!tide) return (
-                      <td key={i} style={{ padding: "0.5rem", textAlign: "center", color: "#334155", fontSize: "0.85rem" }}>—</td>
-                    );
-                    return (
-                      <td key={i} style={{ padding: "0.45rem 0.4rem", textAlign: "center", background: tide.alta ? "rgba(59,130,246,0.05)" : "rgba(251,146,60,0.05)" }}>
-                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1px" }}>
-                          <span style={{ fontSize: "0.5rem", color: tide.alta ? "#60a5fa" : "#fb923c" }}>{tide.alta ? "▲" : "▼"}</span>
-                          <span style={{ fontSize: "0.88rem", fontWeight: 700, color: "#f1f5f9", fontFamily: "var(--font-fira-code), monospace", fontVariantNumeric: "tabular-nums", letterSpacing: "0.3px" }}>{tide.hora}</span>
-                          <span style={{ fontSize: "0.72rem", fontWeight: 600, color: tide.alta ? "#60a5fa" : "#fb923c", fontFamily: "var(--font-fira-code), monospace", fontVariantNumeric: "tabular-nums" }}>{tide.altura_m.toFixed(2)}m</span>
-                        </div>
-                      </td>
-                    );
-                  })}
+                  {[0, 1, 2, 3].map(i => celulaMare(i))}
 
                   {/* Coef */}
-                  <td style={{ padding: "0.5rem 0.4rem", textAlign: "center", borderLeft: "1px solid rgba(255,255,255,0.04)" }}>
+                  <td rowSpan={linhas} style={{ padding: "0.5rem 0.4rem", textAlign: "center", borderLeft: "1px solid rgba(255,255,255,0.04)" }}>
                     {row.coef !== null && coefStyle ? (
                       <span style={{
                         display: "inline-block", fontSize: "0.78rem", fontWeight: 800,
@@ -357,7 +421,7 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
                   </td>
 
                   {/* Sunrise */}
-                  <td style={{ padding: "0.5rem 0.4rem", textAlign: "center", background: "rgba(251,191,36,0.03)" }}>
+                  <td rowSpan={linhas} style={{ padding: "0.5rem 0.4rem", textAlign: "center", background: "rgba(251,191,36,0.03)" }}>
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1px" }}>
                       <span style={{ fontSize: "0.65rem" }}>☀</span>
                       <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#fcd34d", fontFamily: "var(--font-fira-code), monospace", fontVariantNumeric: "tabular-nums" }}>{row.sunrise}</span>
@@ -365,19 +429,25 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
                   </td>
 
                   {/* Sunset */}
-                  <td style={{ padding: "0.5rem 0.4rem", textAlign: "center", background: "rgba(251,191,36,0.03)" }}>
+                  <td rowSpan={linhas} style={{ padding: "0.5rem 0.4rem", textAlign: "center", background: "rgba(251,191,36,0.03)" }}>
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1px" }}>
                       <span style={{ fontSize: "0.65rem" }}>🌅</span>
                       <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#fb923c", fontFamily: "var(--font-fira-code), monospace", fontVariantNumeric: "tabular-nums" }}>{row.sunset}</span>
                     </div>
                   </td>
                 </tr>
+                {Array.from({ length: linhas - 1 }, (_, k) => (
+                  <tr key={k} style={{ borderBottom: k === linhas - 2 ? "1px solid rgba(255,255,255,0.04)" : undefined, background: fundoLinha }}>
+                    {[0, 1, 2, 3].map(i => celulaMare((k + 1) * 4 + i))}
+                  </tr>
+                ))}
+                </Fragment>
               );
             })}
           </tbody>
         </table>
       </div>
-        <div data-html2canvas-ignore="true" aria-hidden="true" style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: "48px", background: "linear-gradient(to right, transparent, rgba(13,21,38,0.92))", display: "flex", alignItems: "center", justifyContent: "flex-end", paddingRight: "6px", color: "#22d3ee", fontSize: "22px", pointerEvents: "none" }}>›</div>
+        <div data-html2canvas-ignore="true" aria-hidden="true" className="tabua-dica">›</div>
       </div>
 
       {/* Footer */}

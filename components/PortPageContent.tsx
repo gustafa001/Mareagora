@@ -65,6 +65,8 @@ interface PortPageContentProps {
   todayStr: string;
   /** Marés só deste porto, compactadas no servidor (getEventosPacked). */
   tideData: string;
+  /** Anos com tábua no servidor (seletor da tabela mensal). */
+  anosDisponiveis: number[];
   /**
    * Dados de ondas/vento já buscados no SERVIDOR (page.tsx), via
    * getSeaConditionsSummary. Passados como estado inicial para o
@@ -78,7 +80,7 @@ interface PortPageContentProps {
   highlight?: React.ReactNode;
 }
 
-export default function PortPageContent({ slug, portDescription, blogPosts, blogStrategy, todayStr, tideData, initialMarineHourly, initialWindHourly, highlight }: PortPageContentProps) {
+export default function PortPageContent({ slug, portDescription, blogPosts, blogStrategy, todayStr, tideData, anosDisponiveis, initialMarineHourly, initialWindHourly, highlight }: PortPageContentProps) {
   const port = getPortBySlug(slug);
   if (!port) notFound();
 
@@ -287,6 +289,9 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
             referencePort={referenceData}
             initialDateStr={todayStr}
             utcOffsetMin={utcOffsetMin}
+            anosDisponiveis={anosDisponiveis}
+            estacaoId={port.dhnId}
+            offsetMinutes={port.offsetMinutes}
           />
         </div>
 

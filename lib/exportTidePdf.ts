@@ -50,22 +50,26 @@ export async function exportTidePdf({ portName, state, monthLabel, rows, lang = 
     ? [['Day', '1st Tide', '2nd Tide', '3rd Tide', '4th Tide', 'Coef.', 'Rise', 'Set']]
     : [['Dia', '1ª Maré', '2ª Maré', '3ª Maré', '4ª Maré', 'Coef.', 'Nasce', 'Põe']];
 
-  const body = rows.map(r => {
+  // Dias com mais de 4 marés ocupam mais de uma linha; dia, coef. e sol valem para todas.
+  const body = rows.flatMap((r, idx) => {
+    const linhas = Math.max(1, Math.ceil(r.mares.length / 4));
+    const fillColor: [number, number, number] = idx % 2 ? [246, 249, 252] : [255, 255, 255];
     const celulaMare = (i: number) => {
       const m = r.mares[i];
-      if (!m) return '—';
-      return `${m.alta ? 'A' : 'B'} ${m.hora}\n${m.altura_m.toFixed(2)}m`;
+      const content = m ? `${m.alta ? 'A' : 'B'} ${m.hora}\n${m.altura_m.toFixed(2)}m` : i < 4 ? '—' : '';
+      const textColor: [number, number, number] | undefined = m ? (m.alta ? [37, 99, 235] : [234, 88, 12]) : undefined;
+      return { content, styles: { fillColor, ...(textColor ? { textColor } : {}) } };
     };
-    return [
-      `${String(r.dia).padStart(2, '0')} ${r.weekday}`,
-      celulaMare(0),
-      celulaMare(1),
-      celulaMare(2),
-      celulaMare(3),
-      r.coef !== null ? String(r.coef) : '—',
-      r.sunrise,
-      r.sunset,
+    const celulaDia = (content: string) => ({ content, rowSpan: linhas, styles: { fillColor } });
+    const primeira = [
+      celulaDia(`${String(r.dia).padStart(2, '0')} ${r.weekday}`),
+      ...[0, 1, 2, 3].map(celulaMare),
+      celulaDia(r.coef !== null ? String(r.coef) : '—'),
+      celulaDia(r.sunrise),
+      celulaDia(r.sunset),
     ];
+    const extras = Array.from({ length: linhas - 1 }, (_, k) => [0, 1, 2, 3].map(i => celulaMare((k + 1) * 4 + i)));
+    return [primeira, ...extras];
   });
 
   autoTable(doc, {
@@ -76,15 +80,8 @@ export async function exportTidePdf({ portName, state, monthLabel, rows, lang = 
     styles: { fontSize: 7.5, cellPadding: 1.6, halign: 'center', valign: 'middle', lineColor: [225, 230, 238], lineWidth: 0.1 },
     headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold', fontSize: 7.5 },
     columnStyles: { 0: { halign: 'left', fontStyle: 'bold', cellWidth: 20 } },
-    alternateRowStyles: { fillColor: [246, 249, 252] },
     margin: { left: 10, right: 10 },
-    didParseCell: (data: any) => {
-      if (data.section === 'body' && data.column.index >= 1 && data.column.index <= 4) {
-        const raw = String(data.cell.raw ?? '');
-        if (raw.startsWith('A')) data.cell.styles.textColor = [37, 99, 235];
-        else if (raw.startsWith('B')) data.cell.styles.textColor = [234, 88, 12];
-      }
-    },
+    rowPageBreak: 'avoid',
   });
 
   const finalY = (doc as any).lastAutoTable?.finalY ?? 27;

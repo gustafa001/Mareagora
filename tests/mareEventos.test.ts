@@ -4,7 +4,8 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PORTS } from '../lib/ports';
-import { deslocarEventos, packEventos, unpackEventos, type RawEvento } from '../lib/mareEventos';
+import { buildMonthRows } from '../lib/monthlyTideCalc';
+import { anosDaTabua, deslocarEventos, eventosDoAno, packEventos, unpackEventos, type RawEvento } from '../lib/mareEventos';
 import { addDays, computeTideNow, heightAt, timelineFor } from '../lib/tideNow';
 import { juntarAno, problemaNaTabua } from '../scripts/download-mare.mjs';
 
@@ -73,5 +74,33 @@ test('nenhum componente client carrega lib/mare (tábuas inteiras no navegador)'
       vistos.forEach(f => imports(f).forEach(i => vistos.add(i)));
       assert.ok(!vistos.has(proibido), `${path.join(dir, rel)} importa lib/mare.ts`);
     }
+  }
+});
+
+test('todo ano oferecido no seletor tem a tábua inteira, mesmo em praias com defasagem', () => {
+  for (const p of PORTS) {
+    const { events } = estacao(p.dhnId);
+    const anos = anosDaTabua(events);
+    assert.ok(anos.length > 0, p.slug);
+    const locais = deslocarEventos(events, p.offsetMinutes ?? 0);
+    for (const ano of anos) {
+      const meses = new Set(eventosDoAno(locais, ano).map(d => d.data.slice(0, 7)));
+      assert.equal(meses.size, 12, `${p.slug} ${ano}`);
+    }
+  }
+});
+
+test('tábua mensal mostra todas as marés do dia, não só 4', () => {
+  // Santos, 1º/1/2027: 6 marés, e a mais alta (21:57) é a última.
+  const dias = eventosDoAno(estacao('50228').events, 2027);
+  const [dia1] = buildMonthRows(dias, 2027, 0, -23.96, -46.31, '');
+  assert.deepEqual(dia1.mares.map(m => m.hora), ['03:32', '05:08', '06:47', '12:01', '16:08', '21:57']);
+  assert.equal(dia1.mares[5].alta, true);
+
+  for (const id of ['60380', '60245', '50145']) { // portos com até 8 marés por dia
+    const ano = eventosDoAno(estacao(id).events, 2027);
+    const linhas = Array.from({ length: 12 }, (_, m) => buildMonthRows(ano, 2027, m, -27, -48, '')).flat();
+    assert.equal(linhas.length, 365);
+    assert.equal(linhas.reduce((n, l) => n + l.mares.length, 0), ano.reduce((n, d) => n + d.mares.length, 0), id);
   }
 });

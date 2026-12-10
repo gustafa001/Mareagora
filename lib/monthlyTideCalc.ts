@@ -76,33 +76,6 @@ export function coefColor(c: number): { text: string; bg: string } {
   return { text: '#94a3b8', bg: 'rgba(148,163,184,0.08)' };
 }
 
-export function pickBestFour(raw: { hora: string; altura_m: number }[]): { hora: string; altura_m: number }[] {
-  const sorted = [...raw].sort((a, b) => {
-    const toMin = (h: string) => { const [hh, mm] = h.split(':').map(Number); return hh * 60 + mm; };
-    return toMin(a.hora) - toMin(b.hora);
-  });
-  if (sorted.length <= 4) return sorted;
-  const extrema: { hora: string; altura_m: number }[] = [];
-  for (let i = 0; i < sorted.length; i++) {
-    const prev = i > 0 ? sorted[i - 1].altura_m : -Infinity;
-    const curr = sorted[i].altura_m;
-    const next = i < sorted.length - 1 ? sorted[i + 1].altura_m : -Infinity;
-    if ((curr >= prev && curr >= next) || (curr <= prev && curr <= next)) {
-      const last = extrema[extrema.length - 1];
-      if (!last || Math.abs(last.altura_m - curr) > 0.005) extrema.push(sorted[i]);
-    }
-  }
-  if (extrema.length <= 4) return extrema;
-  const result: { hora: string; altura_m: number }[] = [extrema[0]];
-  for (let i = 1; i < extrema.length && result.length < 4; i++) {
-    const lastH = result[result.length - 1].altura_m;
-    const currH = extrema[i].altura_m;
-    const lastWasHigh = result.length < 2 || result[result.length - 1].altura_m > result[result.length - 2].altura_m;
-    if ((currH > lastH) !== lastWasHigh) result.push(extrema[i]);
-  }
-  return result.length > 1 ? result : extrema.slice(0, 4);
-}
-
 export function isAlta(t: { altura_m: number }, index: number, all: { altura_m: number }[]): boolean {
   const prev = index > 0 ? all[index - 1] : null;
   const next = index < all.length - 1 ? all[index + 1] : null;
@@ -123,7 +96,7 @@ export interface LinhaTabua {
   dia: number;
   weekday: string;
   isToday: boolean;
-  mares: MareResumo[]; // até 4
+  mares: MareResumo[]; // todas as do dia (costumam ser 4, vão até 9)
   coef: number | null;
   sunrise: string;
   sunset: string;
@@ -150,7 +123,9 @@ export function buildMonthRows(
     const day = date.getDate();
     const weekday = weekdays[date.getDay()];
 
-    const maresBrutas = pickBestFour(evento?.mares ?? []);
+    // Todas as marés da tábua: no Sul e em parte do RJ há dias com até 9, e esconder
+    // as que passam de 4 tirava justamente a maior ou a menor do dia.
+    const maresBrutas = [...(evento?.mares ?? [])].sort((a, b) => a.hora.localeCompare(b.hora));
     const mares: MareResumo[] = maresBrutas.map((t, idx) => ({
       hora: t.hora,
       altura_m: t.altura_m,

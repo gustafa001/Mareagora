@@ -601,3 +601,25 @@ html[data-menu-open='true'] .mobile-sticky-ad {
 .wave-path-2 {
   animation: wave2 6s ease-in-out infinite;
 }
+
+/* Tábua mensal (MonthlyTideTable). No celular o dia e as 4 marés cabem na tela;
+   coeficiente e sol ficam à direita, arrastando. */
+.tabua-mes { min-width: 520px; }
+.tabua-mes th { letter-spacing: 1.5px; }
+.tabua-mes .tabua-dia { padding: 0.5rem 1rem; min-width: 64px; }
+.tabua-mes .tabua-mare { padding: 0.45rem 0.4rem; min-width: 90px; }
+.tabua-mes th.tabua-dia { padding: 0.65rem 1rem; }
+.tabua-mes th.tabua-mare { padding: 0.65rem 0.5rem; }
+.tabua-dica {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 48px;
+  display: flex; align-items: center; justify-content: flex-end; padding-right: 6px;
+  color: #22d3ee; font-size: 22px; pointer-events: none;
+  background: linear-gradient(to right, transparent, rgba(13,21,38,0.92));
+}
+@media (max-width: 640px) {
+  .tabua-mes { min-width: calc(100% + 180px); }
+  .tabua-mes th { letter-spacing: 0; }
+  .tabua-mes .tabua-dia, .tabua-mes th.tabua-dia { padding-left: 0.35rem; padding-right: 0.35rem; min-width: 0; width: 48px; }
+  .tabua-mes .tabua-mare, .tabua-mes th.tabua-mare { padding-left: 0.1rem; padding-right: 0.1rem; min-width: 0; }
+  .tabua-dica { width: 10px; padding-right: 0; font-size: 18px; background: none; }
+}

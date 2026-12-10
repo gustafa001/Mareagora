@@ -84,6 +84,14 @@ export function eventosDoAno(eventos: RawEvento[], ano: number): MareDia[] {
   return agruparPorDia(eventos.filter(ev => ev.dt.startsWith(String(ano))));
 }
 
+/**
+ * Anos presentes na tábua. Passe os eventos SEM defasagem: numa praia com +15 min,
+ * a última maré de 31/12 criaria um ano a mais com uma única maré.
+ */
+export function anosDaTabua(eventos: RawEvento[]): number[] {
+  return Array.from(new Set(eventos.map(ev => Number(ev.dt.slice(0, 4))))).sort((a, b) => a - b);
+}
+
 // ───────────────────────── Formato compacto servidor → cliente ─────────────
 
 function dtToMin(dt: string): number {

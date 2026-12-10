@@ -8,6 +8,7 @@
 import type { Port } from './ports';
 import {
   deslocarEventos,
+  anosDaTabua,
   eventosDoAno,
   eventosDoDia,
   eventosDoRange,
@@ -44,6 +45,17 @@ export function getEventosRange(port: Port, dataInicio: string, dias: number): M
 export function getEventosAno(port: Port, ano: number): MareDia[] {
   try {
     return eventosDoAno(loadShiftedEvents(port), ano);
+  } catch {
+    return [];
+  }
+}
+
+/** Anos com tábua na estação do porto. */
+export function getAnosDisponiveis(port: Port): number[] {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const raw = require(`../data/mare/${port.dhnId}.json`);
+    return anosDaTabua(raw.events as RawEvento[]);
   } catch {
     return [];
   }

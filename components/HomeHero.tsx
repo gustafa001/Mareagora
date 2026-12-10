@@ -13,6 +13,7 @@ import { getTideNow, getTideSeries, formatCountdown, formatEventTime } from '@/l
 import { useRecentPorts } from '@/hooks/useRecentPorts';
 import { useFavoritePorts } from '@/hooks/useFavoritePorts';
 import type { HomeConditions } from '@/lib/homeConditions';
+import AvisoProximoAno from '@/components/AvisoProximoAno';
 
 type SearchResult = { type: 'br'; port: Port };
 
@@ -47,9 +48,11 @@ interface HomeHeroProps {
   referenceTideData: string;
   /** Condições atuais do mar (servidor, cache 1h). Ausente se a API falhar. */
   conditions?: HomeConditions | null;
+  /** Ano seguinte, quando a tábua dele já está no site (aviso). */
+  proximoAno?: number | null;
 }
 
-export default function HomeHero({ todayDate, todayEvents = [], referenceTideData, conditions = null }: HomeHeroProps) {
+export default function HomeHero({ todayDate, todayEvents = [], referenceTideData, conditions = null, proximoAno = null }: HomeHeroProps) {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -192,6 +195,11 @@ export default function HomeHero({ todayDate, todayEvents = [], referenceTideDat
           <p className="text-blue-200/70 font-medium">
             Horários de maré alta e baixa — dados oficiais da Marinha do Brasil
           </p>
+          {proximoAno && (
+            <div className="mt-5">
+              <AvisoProximoAno ano={proximoAno} href="/portos" acao="Escolha sua praia" />
+            </div>
+          )}
         </div>
 
         {/* Gauge de maré ao vivo — porto de referência: Santos (clicável) */}

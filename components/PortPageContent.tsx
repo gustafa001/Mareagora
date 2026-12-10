@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { getPortBySlug, PORTS, haversineDistance } from '@/lib/ports';
-import { eventosDoAno, eventosDoDia, eventosDoRange, unpackEventos } from '@/lib/mareEventos';
+import { eventosDoAno, eventosDoDia, eventosDoRange, proximoAnoDisponivel, unpackEventos } from '@/lib/mareEventos';
 import { portosConfig } from '@/data/porto-seo-config';
 import { AD_SLOTS } from '@/lib/adConfig';
 import AdSlot from '@/components/ads/AdSlot';
@@ -13,6 +13,7 @@ import { PUSH_ENABLED } from '@/lib/pushEnabled';
 import TideWeekCard from '@/components/TideWeekCard';
 
 import MonthlyTideTable from '@/components/MonthlyTideTable';
+import AvisoProximoAno from '@/components/AvisoProximoAno';
 import SummaryCards from '@/components/SummaryCards';
 import WindWaveCharts from '@/components/WindWaveCharts';
 import LiveCameraEmbed from '@/components/LiveCameraEmbed';
@@ -126,6 +127,10 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
   const todayTides = useMemo(() => eventosDoDia(eventos, todayEff), [eventos, todayEff]);
   const weekTides = useMemo(() => eventosDoRange(eventos, todayEff, 7), [eventos, todayEff]);
   const dataAno = useMemo(() => eventosDoAno(eventos, ano), [eventos, ano]);
+
+  const proximoAno = proximoAnoDisponivel(anosDisponiveis, todayEff);
+  // Objeto novo a cada clique: volta para janeiro mesmo que a pessoa já tenha mudado o mês.
+  const [abrirTabelaEm, setAbrirTabelaEm] = useState<{ ano: number; mes: number } | null>(null);
 
   const currentMin = liveNow ? localNow(liveNow, port.utcOffsetMin).minutes : null;
 
@@ -242,6 +247,17 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
               <FavoriteButton slug={port.slug} name={seoName} />
               {PUSH_ENABLED && <NotificationCTA portSlug={port.slug} variant="compact" label="Avisar maré baixa" />}
             </div>
+
+            {proximoAno && (
+              <div className="mt-3">
+                <AvisoProximoAno
+                  ano={proximoAno}
+                  href="#tabela-mensal"
+                  acao="Ver janeiro"
+                  onClick={() => setAbrirTabelaEm({ ano: proximoAno, mes: 0 })}
+                />
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -279,7 +295,7 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
           />
         </div>
 
-        <div id="tabela-mensal" className="mt-6">
+        <div id="tabela-mensal" className="mt-6 scroll-mt-24">
           <MonthlyTideTable
             eventos={dataAno}
             portName={seoName}
@@ -292,6 +308,7 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
             anosDisponiveis={anosDisponiveis}
             estacaoId={port.dhnId}
             offsetMinutes={port.offsetMinutes}
+            abrirEm={abrirTabelaEm}
           />
         </div>
 

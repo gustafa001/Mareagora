@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PORTS } from '../lib/ports';
 import { buildMonthRows } from '../lib/monthlyTideCalc';
-import { anosDaTabua, deslocarEventos, eventosDoAno, packEventos, unpackEventos, type RawEvento } from '../lib/mareEventos';
+import { anosDaTabua, deslocarEventos, eventosDoAno, packEventos, proximoAnoDisponivel, unpackEventos, type RawEvento } from '../lib/mareEventos';
 import { addDays, computeTideNow, heightAt, timelineFor } from '../lib/tideNow';
 import { juntarAno, problemaNaTabua } from '../scripts/download-mare.mjs';
 
@@ -103,4 +103,10 @@ test('tábua mensal mostra todas as marés do dia, não só 4', () => {
     assert.equal(linhas.length, 365);
     assert.equal(linhas.reduce((n, l) => n + l.mares.length, 0), ano.reduce((n, d) => n + d.mares.length, 0), id);
   }
+});
+
+test('aviso do ano seguinte aparece só enquanto ele é o próximo', () => {
+  assert.equal(proximoAnoDisponivel([2026, 2027], '2026-12-31'), 2027);
+  assert.equal(proximoAnoDisponivel([2026, 2027], '2027-01-01'), null);
+  assert.equal(proximoAnoDisponivel([2026], '2026-12-10'), null);
 });

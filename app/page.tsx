@@ -10,7 +10,8 @@ import { AD_SLOTS } from '@/lib/adConfig';
 import SchemaGenerator from '@/components/seo/SchemaGenerator';
 import HomeFaq from '@/components/HomeFaq';
 import { PORTS, getPortBySlug } from '@/lib/ports';
-import { getEventosDia, getEventosPacked } from '@/lib/mare';
+import { getAnosDisponiveis, getEventosDia, getEventosPacked } from '@/lib/mare';
+import { proximoAnoDisponivel } from '@/lib/mareEventos';
 import { addDays, brtNow } from '@/lib/tideNow';
 import { getHomeConditions } from '@/lib/homeConditions';
 
@@ -55,6 +56,7 @@ export default async function Home() {
         todayEvents={todayEvents.map(({ hora, altura_m, tipo }) => ({ hora, altura_m, tipo }))}
         referenceTideData={referencePort ? getEventosPacked(referencePort, addDays(todayDate, -2), addDays(todayDate, 60)) : ''}
         conditions={conditions}
+        proximoAno={referencePort ? proximoAnoDisponivel(getAnosDisponiveis(referencePort), todayDate) : null}
       />
 
       {/* Câmeras ao vivo (miniaturas, carregamento lazy) */}

@@ -29,8 +29,6 @@ export interface LiveCamera {
 const DESCRIPTIONS: Record<string, string> = {
   ageWNRdj4ho:
     'Vista da orla de Peruíbe (SP), a partir do Vikings Pub, na Av. Governador Mário Covas Júnior.',
-  '41Lnv1Ws3fw':
-    'Transmissão ao vivo da Barra da Lagoa, em Florianópolis (SC).',
   CkHrJQGVukI:
     'Vista do Canal 1 de Santos, um dos canais que cortam a cidade e conectam a orla à parte continental.',
   'q5jrRV0Tc-Y':

@@ -233,10 +233,7 @@ export const GLOBAL_PLACES: GlobalPlace[] = [
   { slug: 'tahiti',         name: 'Tahiti (Papeete)', countryCode: 'pf', countryName: 'Polinésia Francesa', lat: -17.5516, lon: -149.5585, utcOffsetMin: -600 },
 
   // ── ESTADOS UNIDOS ───────────────────────────────────────────────────────
-  { slug: 'miami',          name: 'Miami',            countryCode: 'us', countryName: 'Estados Unidos',   lat: 25.7617,  lon: -80.1918,   utcOffsetMin: -300,
-    cameras: [
-      { title: 'Miami Beach ao Vivo', sourceName: 'World Live Cams', sourceUrl: 'https://www.youtube.com/live/bi7B4EmyHHs', videoId: 'bi7B4EmyHHs' }
-    ]
+  { slug: 'miami',          name: 'Miami',            countryCode: 'us', countryName: 'Estados Unidos',   lat: 25.7617,  lon: -80.1918,   utcOffsetMin: -300
   },
   { slug: 'nova-york',      name: 'Nova York',        countryCode: 'us', countryName: 'Estados Unidos',   lat: 40.7128,  lon: -74.0060,   utcOffsetMin: -300 },
   { slug: 'los-angeles',    name: 'Los Angeles',      countryCode: 'us', countryName: 'Estados Unidos',   lat: 34.0522,  lon: -118.2437,  utcOffsetMin: -480 },

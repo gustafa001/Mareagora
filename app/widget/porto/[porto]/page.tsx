@@ -7,7 +7,6 @@ import { BRT_OFFSET_MIN, addDays, getTideNow, localNow } from '@/lib/tideNow';
 import WidgetCard from '@/components/WidgetCard';
 
 export const runtime = 'nodejs';
-export const revalidate = 1800; // 30 min
 export const metadata = {
   robots: { index: false, follow: false },
 };

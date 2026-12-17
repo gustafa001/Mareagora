@@ -32,7 +32,8 @@ const num = (v: unknown): number | null =>
 async function getJson(url: string): Promise<any | null> {
   try {
     const res = await fetch(url, {
-      next: { revalidate: 3600 },
+      // Site estático na Cloudflare (sem ISR): os dados entram no build diário.
+      cache: 'force-cache',
       signal: AbortSignal.timeout(5000),
     });
     return res.ok ? await res.json() : null;

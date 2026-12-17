@@ -38,7 +38,7 @@ export interface SeaConditionsSummary {
 export async function getSeaConditionsSummary(
   lat: number,
   lon: number,
-  revalidateSeconds: number
+  _revalidateSeconds: number
 ): Promise<{ summary: SeaConditionsSummary; marineHourly: MarineHourly; windHourly: WindHourly } | null> {
   const tz = 'America%2FSao_Paulo';
 
@@ -57,8 +57,10 @@ export async function getSeaConditionsSummary(
 
   try {
     const [marineRes, windRes] = await Promise.all([
-      fetch(marineUrl, { next: { revalidate: revalidateSeconds } }),
-      fetch(windUrl, { next: { revalidate: revalidateSeconds } }),
+      // Site estático na Cloudflare (sem ISR): os dados entram no build diário.
+      // Um `next.revalidate` aqui transformaria a página em ISR de novo.
+      fetch(marineUrl, { cache: 'force-cache' }),
+      fetch(windUrl, { cache: 'force-cache' }),
     ]);
 
     if (!marineRes.ok || !windRes.ok) return null;

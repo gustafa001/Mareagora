@@ -15,7 +15,6 @@ import { proximoAnoDisponivel } from '@/lib/mareEventos';
 import { addDays, brtNow } from '@/lib/tideNow';
 import { getHomeConditions } from '@/lib/homeConditions';
 
-export const revalidate = 3600; // ISR: classificação "hoje" não pode congelar no build
 
 const PORT_COUNT = PORTS.length;
 const REFERENCE_PORT_SLUG = 'porto-de-santos';

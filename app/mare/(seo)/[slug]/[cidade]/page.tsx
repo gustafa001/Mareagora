@@ -29,7 +29,6 @@ import TideOutlook from '@/components/TideOutlook';
 
 // Teto de 12 h (precisa ser literal). Nas páginas mais acessadas o fetch de ondas/vento
 // pede 6 h, e o Next usa o menor dos dois: ver lib/refreshInterval.ts.
-export const revalidate = 43200;
 
 export async function generateStaticParams() {
   return PORTS.map(port => ({

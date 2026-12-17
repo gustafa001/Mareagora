@@ -3,8 +3,8 @@
  * ---------------------------------------------------------------------------
  * Lógica de fetch/parse compartilhada entre:
  *  - hooks/useSeaConditions.ts   → uso em Client Components (fetch a cada visita)
- *  - getSeaConditionsCached()    → uso em Server Components (cache de 1h via
- *                                   `next: { revalidate }`, reduz chamadas à API)
+ *  - getSeaConditionsCached()    → uso em Server Components (dados entram no
+ *                                   build diário estático; sem ISR na Cloudflare)
  *
  * Extraído para cá para não duplicar a URL/parse em dois lugares.
  */
@@ -100,8 +100,8 @@ function parseResponses(jsonWave: any, jsonWind: any): SeaConditionsData {
 
 /**
  * Busca as condições do mar. Funciona em client e em server.
- * Em Server Components, passe `revalidateSeconds` para usar o cache de
- * dados do Next.js (evita bater na API do Open-Meteo a cada request).
+ * Em Server Components, passe `revalidateSeconds` para buscar uma vez no
+ * build (cache: 'force-cache'); o deploy diário atualiza os dados.
  * Em Client Components, deixe `revalidateSeconds` undefined e passe um
  * `signal` de AbortController se quiser timeout.
  */
@@ -111,11 +111,11 @@ export async function fetchSeaConditions(
   options?: { revalidateSeconds?: number; signal?: AbortSignal }
 ): Promise<SeaConditionsData> {
   const { marineUrl, windUrl } = buildUrls(lat, lon);
-  const fetchInit: RequestInit & { next?: { revalidate: number } } = {
+  // No servidor (revalidateSeconds informado) o resultado entra no build diário
+  // estático; `next.revalidate` aqui transformaria a página em ISR de novo.
+  const fetchInit: RequestInit = {
     signal: options?.signal,
-    ...(options?.revalidateSeconds
-      ? { next: { revalidate: options.revalidateSeconds } }
-      : {}),
+    ...(options?.revalidateSeconds ? { cache: 'force-cache' as const } : {}),
   };
 
   const [resWave, resWind] = await Promise.all([

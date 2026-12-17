@@ -9,7 +9,6 @@ import ConsentedScripts from "@/components/ads/ConsentedScripts";
 import CookieConsent from "@/components/CookieConsent";
 import Footer from "@/components/Footer";
 import SiteChrome from "@/components/SiteChrome";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -137,7 +136,6 @@ export default function RootLayout({
           <AdsScripts />
           <ConsentedScripts />
           <CookieConsent />
-          <SpeedInsights />
         </SiteChrome>
       </body>
     </html>

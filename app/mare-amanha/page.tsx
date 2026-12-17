@@ -6,7 +6,6 @@ import { PORTS } from '@/lib/ports';
 import { addDaysBR, getTodayBR, parseDateBR } from '@/lib/dateBR';
 import MareDiaListing, { buildEstadosDia } from '@/components/mare-dia/MareDiaListing';
 
-export const revalidate = 3600; // ISR: "amanhã" precisa acompanhar o calendário de Brasília
 
 export const metadata: Metadata = {
   title: 'Maré Amanhã: Horários por Estado | MaréAgora',

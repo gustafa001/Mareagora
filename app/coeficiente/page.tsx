@@ -7,7 +7,6 @@ import { PORTS } from '@/lib/ports';
 import { addDaysBR, getTodayBR, parseDateBR } from '@/lib/dateBR';
 import { getMoonAge, getTideCoefficient, getMoonPhase } from '@/lib/tideUtils';
 
-export const revalidate = 3600; // ISR: o calendário de coeficientes começa no "hoje" de Brasília
 
 export const metadata: Metadata = {
   title: 'Coeficiente de Maré: O que é e Como Interpretar | MaréAgora',

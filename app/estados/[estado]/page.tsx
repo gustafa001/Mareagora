@@ -13,7 +13,6 @@ import { AD_SLOTS } from '@/lib/adConfig';
 import AdSlot from '@/components/ads/AdSlot';
 
 // Uma vez por dia: o ano do título precisa virar em 1º/1 mesmo sem deploy.
-export const revalidate = 86400;
 
 // Gera uma página estática para cada estado que tenha ao menos um porto/cidade cadastrado
 export async function generateStaticParams() {

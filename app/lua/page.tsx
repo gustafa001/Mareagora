@@ -7,7 +7,6 @@ import { PORTS } from '@/lib/ports';
 import { addDaysBR, getTodayBR, parseDateBR } from '@/lib/dateBR';
 import { getMoonAge, getMoonPhase, getTideCoefficient } from '@/lib/tideUtils';
 
-export const revalidate = 3600; // ISR: o calendário lunar começa no "hoje" de Brasília
 
 /** Ano dentro da função: no topo do módulo ele congelaria no build. */
 function pageTitle() {

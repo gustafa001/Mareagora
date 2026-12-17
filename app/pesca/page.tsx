@@ -7,7 +7,6 @@ import { PORTS } from '@/lib/ports';
 import { getMoonAge, getTideCoefficient, getMoonPhase } from '@/lib/tideUtils';
 
 // Regenera a cada 6h: o card "hoje" (coeficiente e lua) não pode ficar congelado no build.
-export const revalidate = 21600;
 
 export const metadata: Metadata = {
   title: 'Maré para Pesca: Melhores Horários, Lua e Pressão | MaréAgora',

@@ -10,7 +10,6 @@ import { getTideCoefficient } from '@/lib/tideUtils';
 import { getStateSlug } from '@/lib/states';
 import { getRepresentativePorts } from '@/components/mare-dia/MareDiaListing';
 
-export const revalidate = 3600; // ISR: a semana começa no "hoje" de Brasília
 
 export const metadata: Metadata = {
   title: 'Maré da Semana: Tábua de 7 Dias por Estado | MaréAgora',

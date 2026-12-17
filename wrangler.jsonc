@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Worker que roda o site (conta "Glass Echinacea"). O domínio mareagora.com.br chega nele
+  // pelo worker-ponte "mareagora" da conta onde está a zona.
+  "name": "mareagora-teste",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-05-05",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "mareagora-teste"
+    }
+  ],
+  "observability": { "enabled": true }
+}

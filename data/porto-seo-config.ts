@@ -202,7 +202,8 @@ export const portosConfig: Record<string, PortoSEOConfig> = {
   },
 
   'porto-de-galinhas': {
-    titleSuffix: 'Horário das Piscinas Naturais Hoje',
+    // Sufixo longo era descartado pelo limite de 60 caracteres e o título caía em "Horários de Hoje".
+    titleSuffix: 'Piscinas Naturais',
     description: 'Tábua de maré de Porto de Galinhas (PE) para hoje e 2026. Horário da maré baixa para as piscinas naturais, passeio de jangada e mergulho. Fonte: Marinha do Brasil (estação de referência Suape).',
     keywords: ['maré porto de galinhas', 'maré porto de galinhas hoje', 'tábua de maré porto de galinhas', 'maré baixa porto de galinhas', 'horário piscinas naturais porto de galinhas', 'tabua de mare porto de galinhas 2026', 'maré cupe', 'maré maracaípe'],
     praias: ['Porto de Galinhas', 'Muro Alto', 'Cupe', 'Maracaípe', 'Serrambi'],
@@ -364,7 +365,12 @@ export const portosConfig: Record<string, PortoSEOConfig> = {
     praias: ['Praia de Atalaia', 'Praia de Aruana', 'Passarela do Caranguejo'],
     category: 'turismo',
     portoVizinhos: ['praia-de-atalaia', 'terminal-maritimo-inacio-barbosa'],
-    faqs: [],
+    faqs: [
+      { q: 'Qual a melhor maré para o passeio à Crôa do Goré em Aracaju?', a: 'A maré baixa. A Crôa do Goré é um banco de areia no estuário do Rio Vaza-Barris que só aflora quando a maré baixa; os barcos saem da Orla Pôr do Sol, no Mosqueiro. Confira o horário da baixamar do dia e combine o passeio para chegar perto dele.' },
+      { q: 'Qual a melhor maré para tomar banho na Praia de Atalaia?', a: 'Na maré baixa a faixa de areia fica mais larga e a água mais rasa perto da praia; na maré alta o mar chega mais perto da orla. Em qualquer maré, respeite as bandeiras e as orientações dos guarda-vidas.' },
+      { q: 'A tábua de maré de Aracaju é oficial?', a: 'Sim. Os horários vêm da estação da Capitania dos Portos de Sergipe, na foz do Rio Sergipe, publicada pela Marinha do Brasil (DHN/CHM).' },
+      { q: 'A maré influencia a pesca em Aracaju?', a: 'Sim. No estuário do Rio Sergipe e no Vaza-Barris, as horas ao redor da virada da maré (preamar e baixamar) costumam ser as mais produtivas, porque a correnteza diminui e os peixes se movimentam para comer.' },
+    ],
   },
 
   'terminal-maritimo-de-imbetiba': {
@@ -403,13 +409,18 @@ export const portosConfig: Record<string, PortoSEOConfig> = {
 
   // Consultas reais: "tabua de mare pipa", "mare pipa", "tabua da mare pipa".
   'pipa': {
-    titleSuffix: 'Horários de Hoje',
+    titleSuffix: 'Baía dos Golfinhos Hoje',
     description: 'Tábua de marés de Pipa (RN) hoje e 2026: maré alta e baixa e coeficiente para Praia do Amor, Baía dos Golfinhos e Madeiro. Dados da Marinha do Brasil.',
     keywords: ['tábua de maré pipa', 'tabua de mare pipa', 'maré pipa hoje', 'tábua da maré pipa 2026', 'maré praia do amor pipa', 'maré baía dos golfinhos', 'maré praia do madeiro'],
     praias: ['Praia do Amor', 'Baía dos Golfinhos', 'Praia do Madeiro', 'Chapadão'],
     category: 'turismo',
     portoVizinhos: ['porto-de-guamare', 'porto-de-natal'],
-    faqs: [],
+    faqs: [
+      { q: 'Qual a melhor maré para ir à Baía dos Golfinhos em Pipa?', a: 'A maré baixa. O caminho a pé pela areia, saindo da Praia do Centro, só fica livre quando a maré está baixando ou baixa; na maré alta a água chega às falésias. Vá perto do horário da baixamar e comece a voltar antes da enchente para não ficar sem passagem.' },
+      { q: 'Dá para ver golfinhos em Pipa em qualquer maré?', a: 'Os golfinhos costumam aparecer na baía com frequência, mas não há horário garantido. A maré importa principalmente para o acesso pela praia: na maré baixa dá para chegar a pé; na alta, só pelo mirante ou de barco.' },
+      { q: 'Qual a melhor maré para surfar em Pipa?', a: 'Depende do pico e do swell do dia. Na Praia do Madeiro, a mais procurada por iniciantes, a onda costuma ficar mais organizada na maré média. Veja a previsão de ondas e vento de Pipa antes de cair na água.' },
+      { q: 'A tábua de maré de Pipa é oficial?', a: 'Pipa não tem marégrafo próprio da Marinha. O MaréAgora mostra uma previsão estimada a partir da estação oficial de Natal, por isso pode haver pequena diferença de horário e altura na praia.' },
+    ],
   },
 
   // Consultas reais: "tabua de mares cabo frio" (plural), "tabua de mare cabo frio", "mare cabo frio".
@@ -650,7 +661,7 @@ export const portosConfig: Record<string, PortoSEOConfig> = {
   },
 
   'praia-do-forte': {
-    titleSuffix: 'Maré Alta e Baixa Hoje',
+    titleSuffix: 'Piscinas Naturais',
     description: 'Tábua de marés de Praia do Forte (Mata de São João, BA) para hoje e 2026. Horários de maré alta e baixa para as piscinas naturais, o banho de mar e os passeios no Litoral Norte da Bahia.',
     keywords: ['maré praia do forte', 'tábua de maré praia do forte', 'tabua de mare praia do forte bahia', 'maré praia do forte hoje', 'maré baixa praia do forte', 'piscinas naturais praia do forte maré'],
     praias: ['Praia do Forte', 'Papa Gente'],

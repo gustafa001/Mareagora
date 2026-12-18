@@ -42,6 +42,9 @@ export function forecastSummary(kind: ForecastKind, seoName: string, days: DayFo
   const hoje = days[0];
   const resto = days.slice(1);
   if (!hoje) return { text: '', faq: [] as { question: string; answer: string }[] };
+  // O dia de hoje vira "hoje" (e não "na quinta-feira (17/12)") quando é o extremo da semana.
+  const em = (date: string) => (date === hoje.date ? 'hoje' : noDia(date));
+  const dia = (date: string) => (date === hoje.date ? 'hoje' : diaLongo(date));
 
   if (kind === 'ondas') {
     const comDado = days.filter((d) => d.waveMax !== null);
@@ -55,7 +58,7 @@ export function forecastSummary(kind: ForecastKind, seoName: string, days: DayFo
         : `A previsão de ondas de hoje para ${seoName} não está disponível.`;
     const textoSemana =
       maior && menor && maior.date !== menor.date && resto.length
-        ? ` Na semana, o mar fica maior ${noDia(maior.date)}, com até ${fmtM(maior.waveMax)}, e mais calmo ${noDia(menor.date)}, com no máximo ${fmtM(menor.waveMax)}.`
+        ? ` Na semana, o mar fica maior ${em(maior.date)}, com até ${fmtM(maior.waveMax)}, e mais calmo ${em(menor.date)}, com no máximo ${fmtM(menor.waveMax)}.`
         : '';
     const faq = [
       {
@@ -65,13 +68,13 @@ export function forecastSummary(kind: ForecastKind, seoName: string, days: DayFo
       ...(maior
         ? [{
             question: `Qual o melhor dia da semana para surfar em ${seoName}?`,
-            answer: `Pela previsão, o maior swell da semana é ${noDia(maior.date)}, com ondas de até ${fmtM(maior.waveMax)}${maior.wavePeriod ? ` e período de ${maior.wavePeriod} s` : ''}. Confira também o vento: vento terral (da terra para o mar) deixa a onda mais lisa.`,
+            answer: `Pela previsão, o maior swell da semana é ${em(maior.date)}, com ondas de até ${fmtM(maior.waveMax)}${maior.wavePeriod ? ` e período de ${maior.wavePeriod} s` : ''}. Confira também o vento: vento terral (da terra para o mar) deixa a onda mais lisa.`,
           }]
         : []),
       ...(menor && menor.date !== maior?.date
         ? [{
             question: `Quando o mar fica mais calmo em ${seoName}?`,
-            answer: `O dia de mar mais calmo da semana deve ser ${diaLongo(menor.date)}, com ondas de no máximo ${fmtM(menor.waveMax)}.`,
+            answer: `O dia de mar mais calmo da semana deve ser ${dia(menor.date)}, com ondas de no máximo ${fmtM(menor.waveMax)}.`,
           }]
         : []),
     ];
@@ -89,20 +92,20 @@ export function forecastSummary(kind: ForecastKind, seoName: string, days: DayFo
       : `A previsão de vento de hoje para ${seoName} não está disponível.`;
   const textoSemana =
     maisForte && maisFraco && maisForte.date !== maisFraco.date && resto.length
-      ? ` Na semana, o dia mais ventoso deve ser ${diaLongo(maisForte.date)} (até ${maisForte.windMax} km/h) e o mais calmo ${diaLongo(maisFraco.date)} (até ${maisFraco.windMax} km/h).`
+      ? ` Na semana, o dia mais ventoso deve ser ${dia(maisForte.date)} (até ${maisForte.windMax} km/h) e o mais calmo ${dia(maisFraco.date)} (até ${maisFraco.windMax} km/h).`
       : '';
   const faq = [
     { question: `Como está o vento hoje em ${seoName}?`, answer: textoHoje },
     ...(maisForte
       ? [{
           question: `Qual o melhor dia para kitesurf e vela em ${seoName}?`,
-          answer: `O dia com mais vento na previsão é ${diaLongo(maisForte.date)}, com média de ${maisForte.windAvg} km/h e máximo de ${maisForte.windMax} km/h (${kmhToKnots(maisForte.windMax!)} nós)${maisForte.windDir ? `, de ${maisForte.windDir}` : ''}.`,
+          answer: `O dia com mais vento na previsão é ${dia(maisForte.date)}, com média de ${maisForte.windAvg} km/h e máximo de ${maisForte.windMax} km/h (${kmhToKnots(maisForte.windMax!)} nós)${maisForte.windDir ? `, de ${maisForte.windDir}` : ''}.`,
         }]
       : []),
     ...(maisFraco && maisFraco.date !== maisForte?.date
       ? [{
           question: `Quando o vento fica mais fraco em ${seoName}?`,
-          answer: `O dia mais calmo deve ser ${diaLongo(maisFraco.date)}, com vento de no máximo ${maisFraco.windMax} km/h. Bom para pesca embarcada, stand up paddle e caiaque.`,
+          answer: `O dia mais calmo deve ser ${dia(maisFraco.date)}, com vento de no máximo ${maisFraco.windMax} km/h. Bom para pesca embarcada, stand up paddle e caiaque.`,
         }]
       : []),
   ];

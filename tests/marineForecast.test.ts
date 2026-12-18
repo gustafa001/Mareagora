@@ -71,6 +71,19 @@ test('texto e FAQ citam o dia de mar maior e o mais calmo', () => {
   assert.match(vento.text, /mais ventoso deve ser sábado \(19\/12\)/);
 });
 
+test('extremo da semana no próprio dia vira "hoje"', () => {
+  const { marine, wind } = serie();
+  // Inverte: o dia 1 (hoje) passa a ter o maior mar e o vento mais forte.
+  const m = { ...marine, wave_height: marine.wave_height.map((_, i) => (i < 24 ? 2 : 0.5)) };
+  const w = { ...wind, windspeed_10m: wind.windspeed_10m.map((_, i) => (i < 24 ? 30 : 10)) };
+  const dias = buildDailyForecast(m, w);
+  const ondas = forecastSummary('ondas', 'Guarujá', dias);
+  assert.match(ondas.text, /o mar fica maior hoje, com até 2,0 m, e mais calmo no sábado \(19\/12\)/);
+  assert.match(ondas.faq[1].answer, /o maior swell da semana é hoje/);
+  const vento = forecastSummary('vento', 'Guarujá', dias);
+  assert.match(vento.text, /mais ventoso deve ser hoje \(até 30 km\/h\)/);
+});
+
 test('rótulos', () => {
   assert.equal(diaLongo('2026-12-19'), 'sábado (19/12)');
   assert.equal(diaLongo('2026-12-21'), 'segunda-feira (21/12)');

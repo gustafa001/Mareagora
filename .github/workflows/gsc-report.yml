@@ -1,0 +1,45 @@
+name: Relatório Search Console
+
+# Somente leitura: desempenho (cliques, impressões, posição) e situação de indexação.
+# Disparo manual em Actions → "Relatório Search Console" → Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      dias:
+        description: 'Período do desempenho, em dias'
+        default: '28'
+      filtro:
+        description: 'Trecho de URL para filtrar (ex.: /ondas). Vazio = site todo'
+        default: ''
+      inspecionar:
+        description: 'Sitemap para checar indexação (previsao, praias, portos, estados, blog, index) ou nenhum'
+        default: 'nenhum'
+      limite:
+        description: 'Máximo de URLs inspecionadas'
+        default: '50'
+
+permissions:
+  contents: read
+
+jobs:
+  relatorio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Gerar relatório
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GSC_DIAS: ${{ inputs.dias }}
+          GSC_FILTRO: ${{ inputs.filtro }}
+          GSC_INSPECIONAR: ${{ inputs.inspecionar }}
+          GSC_LIMITE: ${{ inputs.limite }}
+        run: node scripts/gsc-report.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gsc-report
+          path: gsc-report.json
+          retention-days: 30

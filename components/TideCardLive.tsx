@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { deslocarEventos, type RawEvento } from '@/lib/mareEventos';
 import { formatEventTime, getTideNow, type NextTide } from '@/lib/tideNow';
+import { tideDataUrl } from '@/lib/tideDataUrl';
 
 interface PortoMeta {
   slug: string
@@ -35,7 +36,7 @@ export default function TideCardLive({ port, offsetMinutes = 0, utcOffsetMin, in
       const delay = index * 80;
 
       const timer = setTimeout(() => {
-        fetch(`/api/tide/${encodeURIComponent(portId)}`)
+        fetch(tideDataUrl(portId))
           .then(res => {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             return res.json();

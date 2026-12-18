@@ -2,7 +2,7 @@
 // MaréAgora — Service Worker (PWA)
 // ═══════════════════════════════════════════════
 
-const CACHE = 'mareagora-v3'; // bump de versão força limpeza do cache antigo
+const CACHE = 'mareagora-v4'; // bump de versão força limpeza do cache antigo
 const PRECACHE_ASSETS = [
   '/',
   '/offline.html',
@@ -64,7 +64,7 @@ self.addEventListener('fetch', (e) => {
   // e chamadas internas de dados (Server Actions / RSC) — Network First,
   // pra sempre mostrar a maré mais atual quando online, e cair pro cache
   // (última versão vista) quando offline.
-  if (req.mode === 'navigate' || url.pathname.startsWith('/api/tide') || url.pathname.startsWith('/api/global-tide')) {
+  if (req.mode === 'navigate' || url.pathname.startsWith('/api/tide') || url.pathname.startsWith('/dados/mare') || url.pathname.startsWith('/api/global-tide')) {
     e.respondWith(networkFirst(req, '/offline.html'));
     return;
   }

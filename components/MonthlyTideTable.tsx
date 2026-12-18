@@ -8,6 +8,7 @@ import { WEEKDAYS, WEEKDAYS_EN, MONTHS, coefColor, buildMonthRows } from "@/lib/
 import { exportTidePdf } from "@/lib/exportTidePdf";
 import { deslocarEventos, eventosDoAno, type RawEvento } from "@/lib/mareEventos";
 import { useT, MONTHS_EN } from "@/lib/tideI18n";
+import { tideDataUrl } from '@/lib/tideDataUrl';
 
 interface MonthlyTideTableProps {
   eventos: TideDay[];
@@ -25,7 +26,7 @@ interface MonthlyTideTableProps {
   utcOffsetMin?: number;
   /** Anos com tábua no servidor. Os que não estão em `eventos` são buscados ao escolher. */
   anosDisponiveis?: number[];
-  /** Estação da Marinha (/api/tide/[id]) e defasagem da praia em relação a ela. */
+  /** Estação da Marinha (/dados/mare/[id].json) e defasagem da praia em relação a ela. */
   estacaoId?: string;
   offsetMinutes?: number;
   /** Pedido de fora da tabela para mostrar um mês (0-11), como o aviso do ano seguinte. */
@@ -72,7 +73,7 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
   }, [now, utcOffsetMin]);
 
   // A página traz só o ano corrente (HTML e ISR menores). Os outros anos vêm de
-  // /api/tide, que fica em cache na CDN, e só quando alguém os escolhe.
+  // /dados/mare/[id].json (arquivo estático na CDN), e só quando alguém os escolhe.
   const [tabuaCompleta, setTabuaCompleta] = useState<RawEvento[] | null>(null);
   const [erroTabua, setErroTabua] = useState(false);
   const mesStr = `${selectedYear}-${String(selectedMonth + 1).padStart(2, "0")}`;
@@ -83,7 +84,7 @@ export default function MonthlyTideTable({ eventos, portName, lat, lon, state = 
   useEffect(() => {
     if (!carregando || !estacaoId) return;
     const ctrl = new AbortController();
-    fetch(`/api/tide/${encodeURIComponent(estacaoId)}`, { signal: ctrl.signal })
+    fetch(tideDataUrl(estacaoId), { signal: ctrl.signal })
       .then(res => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();

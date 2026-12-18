@@ -1,37 +1,19 @@
 import { NextResponse } from 'next/server';
-import { promises as fs } from 'fs';
-import path from 'path';
 
 const VALID_PORT_ID = /^\d{4,6}$/;
 
-export async function GET(
-  request: Request,
-  { params }: { params: { portId: string } }
-) {
+/**
+ * Compatibilidade: os dados agora são arquivos estáticos em /dados/mare/[id].json
+ * (no Cloudflare Workers não há fs para ler data/mare). Quem ainda chama a rota
+ * antiga (cache do service worker, widgets externos) é redirecionado.
+ */
+export function GET(request: Request, { params }: { params: { portId: string } }) {
   const { portId } = params;
-
   if (!VALID_PORT_ID.test(portId)) {
-    return NextResponse.json(
-      { error: 'ID de porto inválido' },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: 'ID de porto inválido' }, { status: 400 });
   }
-
-  try {
-    const filePath = path.join(process.cwd(), 'data', 'mare', `${portId}.json`);
-    const fileContent = await fs.readFile(filePath, 'utf-8');
-    const data = JSON.parse(fileContent);
-
-    return NextResponse.json(data, {
-      headers: {
-        'Cache-Control': 'public, s-maxage=604800, stale-while-revalidate=86400',
-        'Content-Type': 'application/json',
-      },
-    });
-  } catch {
-    return NextResponse.json(
-      { error: 'Porto não encontrado' },
-      { status: 404 }
-    );
-  }
+  return NextResponse.redirect(new URL(`/dados/mare/${portId}.json`, request.url), {
+    status: 308,
+    headers: { 'Cache-Control': 'public, max-age=86400' },
+  });
 }

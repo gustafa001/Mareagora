@@ -3,10 +3,11 @@
 import { useEffect, useState } from 'react';
 import type { Port } from '@/lib/ports';
 import { deslocarEventos, type RawEvento } from '@/lib/mareEventos';
+import { tideDataUrl } from '@/lib/tideDataUrl';
 
 /**
  * Marés de uma lista curta de portos (ex.: favoritos), buscadas sob demanda em
- * /api/tide/[id] (resposta em cache na CDN e no service worker). Portos que
+ * /dados/mare/[id].json (arquivo estático na CDN e no service worker). Portos que
  * falharem simplesmente não aparecem no resultado.
  */
 export function usePortsTideEvents(ports: Port[]): Record<string, RawEvento[]> {
@@ -17,7 +18,7 @@ export function usePortsTideEvents(ports: Port[]): Record<string, RawEvento[]> {
     let cancelled = false;
     // Praias vizinhas dividem a mesma estação: uma requisição por estação.
     for (const id of Array.from(new Set(ports.map(p => p.dhnId)))) {
-      fetch(`/api/tide/${encodeURIComponent(id)}`)
+      fetch(tideDataUrl(id))
         .then(res => {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return res.json();

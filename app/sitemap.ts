@@ -20,6 +20,7 @@ export async function generateSitemaps() {
     { id: 'portos' },
     { id: 'estados' },
     { id: 'blog' },
+    { id: 'previsao' },
   ];
 }
 
@@ -57,6 +58,19 @@ export default async function sitemap({ id }: { id: string }): Promise<MetadataR
         lastModified: tideDataDate(),
       })),
     ];
+  }
+
+  if (id === 'previsao') {
+    // Subpáginas de ondas/vento. Só entram as que têm dado (as demais saem com noindex).
+    const { loadForecast } = await import('@/lib/seo/forecastPage');
+    const out: MetadataRoute.Sitemap = [];
+    for (const p of PORTS) {
+      for (const kind of ['ondas', 'vento'] as const) {
+        const data = await loadForecast(kind, getStateSlug(p.state), p.slug);
+        if (data?.available) out.push({ url: `${base}/mare/${getStateSlug(p.state)}/${p.slug}/${kind}` });
+      }
+    }
+    return out;
   }
 
   if (id === 'blog') {

@@ -297,6 +297,17 @@ export default async function PortPage({ params }: { params: { slug: string, cid
         {config?.highlight && (
           <TideOutlook port={port} todayStr={todayStr} type={config.highlight} seoName={seoName} />
         )}
+        {/* Subpáginas de previsão (ondas/vento), estáticas como esta. */}
+        <nav aria-label={`Previsão do mar em ${seoName}`} className="mt-10 grid sm:grid-cols-2 gap-3">
+          <Link href={`/mare/${estado}/${slug}/ondas`} className="classic-card block hover:border-blue-300">
+            <span className="font-bold font-syne text-slate-800">Previsão de ondas em {seoName}</span>
+            <span className="block text-sm text-slate-500 mt-1">Altura, período e direção, hoje e nos próximos 7 dias</span>
+          </Link>
+          <Link href={`/mare/${estado}/${slug}/vento`} className="classic-card block hover:border-blue-300">
+            <span className="font-bold font-syne text-slate-800">Previsão de vento em {seoName}</span>
+            <span className="block text-sm text-slate-500 mt-1">Velocidade, rajadas e direção, hora a hora</span>
+          </Link>
+        </nav>
         <PortoFAQ slug={slug} categoria={categoria} />
         <PortosProximos slug={slug} />
         <ExploreCTA />

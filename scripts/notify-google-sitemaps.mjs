@@ -27,6 +27,7 @@ const SITEMAPS = [
   'https://mareagora.com.br/sitemap/portos.xml',
   'https://mareagora.com.br/sitemap/estados.xml',
   'https://mareagora.com.br/sitemap/blog.xml',
+  'https://mareagora.com.br/sitemap/previsao.xml',
 ];
 
 function log(label, ok, detail = '') {

@@ -1,27 +1,30 @@
 name: IndexNow - Submit URLs after Deploy
 
+# Roda depois que o deploy na Cloudflare termina com sucesso (antes era um
+# "sleep 60" pensando na Vercel, que avisava o Google antes do site novo estar no ar).
+# Só para deploys vindos de push na main; o deploy diário das 00:05 não reenvia.
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: ['Deploy Cloudflare']
+    types: [completed]
   workflow_dispatch:
 
 jobs:
   indexnow:
     name: Submit sitemaps to IndexNow
     runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
 
     steps:
-      - name: Wait for Vercel deploy
-        run: sleep 60
-
       - name: Submit URLs to IndexNow
         env:
           INDEXNOW_KEY: '16a9786571fdeec8d29ddd0ce264ec38'
           BASE_URL: 'https://mareagora.com.br'
         run: |
           ALL_URLS_FILE=$(mktemp)
-          SITEMAPS="$BASE_URL/sitemap/index.xml $BASE_URL/sitemap/praias.xml $BASE_URL/sitemap/guia-praias.xml $BASE_URL/sitemap/portos.xml $BASE_URL/sitemap/estados.xml $BASE_URL/sitemap/blog.xml"
+          SITEMAPS="$BASE_URL/sitemap/index.xml $BASE_URL/sitemap/praias.xml $BASE_URL/sitemap/guia-praias.xml $BASE_URL/sitemap/portos.xml $BASE_URL/sitemap/estados.xml $BASE_URL/sitemap/blog.xml $BASE_URL/sitemap/previsao.xml"
           for SITEMAP in $SITEMAPS; do
             echo "Processing: $SITEMAP"
             curl -sf "$SITEMAP" | grep -oP '(?<=<loc>)[^<]+' >> "$ALL_URLS_FILE" || true

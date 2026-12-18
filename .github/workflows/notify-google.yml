@@ -1,9 +1,12 @@
 name: Notify Google Search Console
 
+# Roda depois que o deploy na Cloudflare termina com sucesso (antes era um
+# "sleep 60" pensando na Vercel, que avisava o Google antes do site novo estar no ar).
+# Só para deploys vindos de push na main; o deploy diário das 00:05 não reenvia.
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: ['Deploy Cloudflare']
+    types: [completed]
   workflow_dispatch:
 
 jobs:
@@ -11,13 +14,13 @@ jobs:
     name: Submit sitemap to Google Search Console
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Wait for Vercel deploy
-        run: sleep 60
 
       - name: Set up Node.js
         uses: actions/setup-node@v4

@@ -1,21 +1,21 @@
 import { getPortBySlug } from '@/lib/ports';
 import { getStateSlug } from '@/lib/states';
 
-// Cidades com mais impressões no Google e CTR baixo. Ordem = prioridade.
+// Cidades com mais impressões no Google e CTR baixo (Search Console, 19/11 a 16/12/2026). Ordem = prioridade.
 // `label` é o texto da âncora (mesmo termo que as pessoas pesquisam).
 const TOP_CITY_DEFS = [
   { slug: 'sao-luis', label: 'São Luís' },
+  { slug: 'capitania-dos-portos-de-sergipe', label: 'Aracaju' },
   { slug: 'porto-de-maceio', label: 'Maceió' },
-  { slug: 'porto-de-santos', label: 'Santos' },
-  { slug: 'guaruja', label: 'Guarujá' },
+  { slug: 'porto-de-santana', label: 'Macapá (Santana)' },
+  { slug: 'porto-de-galinhas', label: 'Porto de Galinhas' },
   { slug: 'praia-do-forte', label: 'Praia do Forte' },
-  { slug: 'maracaipe', label: 'Maracaípe' },
-  { slug: 'arquipelago-de-fernando-de-noronha', label: 'Fernando de Noronha' },
+  { slug: 'pipa', label: 'Pipa' },
+  { slug: 'guaruja', label: 'Guarujá' },
   { slug: 'ilha-do-mosqueiro', label: 'Mosqueiro' },
   { slug: 'terminal-de-barra-do-riacho', label: 'Barra do Riacho' },
-  { slug: 'porto-de-florianopolis', label: 'Florianópolis' },
   { slug: 'porto-de-salvador', label: 'Salvador' },
-  { slug: 'porto-de-tutoia', label: 'Tutóia' },
+  { slug: 'porto-de-santos', label: 'Santos' },
 ] as const;
 
 export interface TopCity {

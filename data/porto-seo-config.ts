@@ -202,9 +202,9 @@ export const portosConfig: Record<string, PortoSEOConfig> = {
   },
 
   'porto-de-galinhas': {
-    // Sufixo longo era descartado pelo limite de 60 caracteres e o título caía em "Horários de Hoje".
-    titleSuffix: 'Piscinas Naturais',
-    description: 'Tábua de maré de Porto de Galinhas (PE) para hoje e 2026. Horário da maré baixa para as piscinas naturais, passeio de jangada e mergulho. Fonte: Marinha do Brasil (estação de referência Suape).',
+    // "Piscinas Naturais" deixava o título sem 2027 e sem "hoje" (busca principal na posição 9, CTR 0,2%).
+    titleSuffix: 'Maré Hoje',
+    description: 'Tábua de maré de Porto de Galinhas (PE) para hoje e 2026. Horário da maré baixa para as piscinas naturais, passeio de jangada e mergulho. Estação de referência: Suape (Marinha do Brasil).',
     keywords: ['maré porto de galinhas', 'maré porto de galinhas hoje', 'tábua de maré porto de galinhas', 'maré baixa porto de galinhas', 'horário piscinas naturais porto de galinhas', 'tabua de mare porto de galinhas 2026', 'maré cupe', 'maré maracaípe'],
     praias: ['Porto de Galinhas', 'Muro Alto', 'Cupe', 'Maracaípe', 'Serrambi'],
     category: 'turismo',

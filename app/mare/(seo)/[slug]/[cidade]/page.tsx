@@ -147,7 +147,11 @@ export async function generateMetadata({ params }: { params: { slug: string, cid
     : defaultDesc;
   const rawTideSnippet = buildTideSnippet(port, seoName, port.state, config?.highlight);
   const tideSnippet = rawTideSnippet && estimated
-    ? rawTideSnippet.replace(/^Maré em /, 'Maré estimada em ')
+    // "Maré estimada" logo no começo do snippet derrubava o CTR (Porto de Galinhas: 0,2%).
+    // Mantém a transparência citando a estação de referência; o aviso completo segue na página.
+    ? (estimatedRefName
+        ? rawTideSnippet.replace(/^Maré em (.+?) \(([A-Z]{2})\)/, `Maré em $1 ($2, ref. ${estimatedRefName})`)
+        : rawTideSnippet.replace(/^Maré em /, 'Maré estimada em '))
     : rawTideSnippet;
   const description = tideSnippet
     ? cutAtWord(`${tideSnippet} ${baseDescription}`, 160)

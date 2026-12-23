@@ -138,7 +138,7 @@ export async function generateMetadata({ params }: { params: { slug: string, cid
 
   // Escolhe o melhor sufixo que cabe em 60 caracteres e, quando a tábua do ano
   // seguinte já foi importada, inclui os dois anos (ver lib/seo/tideTitle.ts).
-  const title = tideTitle(seoName, ano, proximoAno, [suffix, suffix.split(' — ')[0].trim(), 'Horários de Hoje', 'Maré Hoje']);
+  const title = tideTitle(config?.titleName ?? seoName, ano, proximoAno, [suffix, suffix.split(' — ')[0].trim(), 'Horários de Hoje', 'Maré Hoje']);
 
   // Os textos de porto-seo-config.ts citam um ano fixo: troca pelo(s) ano(s) atuais.
   const configDescription = config?.description && atualizarAnos(config.description, ano, proximoAno);
@@ -248,7 +248,7 @@ export default async function PortPage({ params }: { params: { slug: string, cid
     }
   }
 
-  const { text: seoText, faq: seoFaq } = generateSEOContent(port, dataHoje, seaData?.summary ?? null, fishing);
+  const { text: seoText, faq: seoFaq } = generateSEOContent(port, dataHoje, seaData?.summary ?? null, fishing, seoName);
 
   const referencePort = port.referencePortSlug ? getPortBySlug(port.referencePortSlug) : null;
   const referencePortName = referencePort ? (referencePort.cityName || referencePort.name) : undefined;

@@ -47,7 +47,8 @@ export function getSolunarPeriodos(port: Port, date: string): PeriodoSolunar[] {
 // CHANGED: aceita `sea` opcional (resumo de ondas/vento buscado no servidor).
 // Quando ausente (ex.: falha na API externa), cai para o texto genérico
 // antigo — nunca quebra a página por causa disso.
-export function generateSEOContent(port: Port, date: string, sea?: SeaConditionsSummary | null, fishing?: FishingSEO | null): SEOContent {
+// `nome` é o nome usado no título da página (ex.: "Mosqueiro"); sem ele, vale port.name.
+export function generateSEOContent(port: Port, date: string, sea?: SeaConditionsSummary | null, fishing?: FishingSEO | null, nome: string = port.name): SEOContent {
   const eventos: MareEvento[] = getEventosDia(port, date);
   const dateObj = new Date(`${date}T12:00:00Z`);
 
@@ -76,7 +77,7 @@ export function generateSEOContent(port: Port, date: string, sea?: SeaConditions
   const idadeLua = getIdadeLua(inicioDia);
   const solunar = getAvaliacaoSolunar(idadeLua, periodos, eventos, port.utcOffsetMin);
 
-  const text = generateSpintaxText(port, date, eventos, season, moonPhaseName, amplitude, tideClass, sea, solunar, fishing);
+  const text = generateSpintaxText(port, nome, date, eventos, season, moonPhaseName, amplitude, tideClass, sea, solunar, fishing);
   const faq = generateFAQ(port, date, eventos, moonPhaseName, tideClass, sea, solunar, fishing);
 
   return { text, faq };
@@ -101,8 +102,25 @@ function getAmplitude(eventos: MareEvento[]) {
   return max - min;
 }
 
+/**
+ * Primeira frase do resumo: "Tábua de maré Mosqueiro hoje (23/12): alta às ...; baixa às ...".
+ * O Google costuma usar este bloco como descrição no resultado da busca e corta em ~155
+ * caracteres: os horários precisam vir primeiro, com os termos que a pessoa buscou.
+ */
+export function resumoHorarios(nome: string, date: string, eventos: MareEvento[]): string {
+  const lista = (tipo: MareEvento['tipo']) => eventos
+    .filter(e => e.tipo === tipo)
+    .map(e => `${e.hora} (${e.altura_m.toFixed(2).replace('.', ',')} m)`)
+    .join(' e ');
+  const alta = lista('high');
+  const baixa = lista('low');
+  const horarios = [alta && `alta às ${alta}`, baixa && `baixa às ${baixa}`].filter(Boolean).join('; ');
+  return `Tábua de maré ${nome} hoje (${date.slice(8, 10)}/${date.slice(5, 7)}): ${horarios}.`;
+}
+
 function generateSpintaxText(
   port: Port,
+  nome: string,
   date: string,
   eventos: MareEvento[],
   season: string,
@@ -115,18 +133,8 @@ function generateSpintaxText(
 ) {
   const isCommercial = port.name.toLowerCase().includes('porto') || port.name.toLowerCase().includes('terminal');
 
-  const highTides = eventos.filter(e => e.tipo === 'high');
-  const lowTides = eventos.filter(e => e.tipo === 'low');
-
-  const highStr = highTides.map(t => `${t.hora} (${t.altura_m.toFixed(2).replace('.', ',')}m)`).join(' e ');
-  const lowStr = lowTides.map(t => `${t.hora} (${t.altura_m.toFixed(2).replace('.', ',')}m)`).join(' e ');
-
-  const highInfo = highTides.length > 0
-    ? `As marés altas do dia estão previstas para ${highStr}.`
-    : '';
-  const lowInfo = lowTides.length > 0
-    ? `Já as marés baixas ocorrem às ${lowStr}.`
-    : '';
+  const abertura = resumoHorarios(nome, date, eventos);
+  const amplitudeStr = amplitude.toFixed(2).replace('.', ',');
 
   // Frase de ondas/vento usa números reais quando `sea` está disponível.
   const seaInfo = sea
@@ -162,9 +170,9 @@ function generateSpintaxText(
   let baseText = '';
 
   if (isCommercial) {
-    baseText = `As condições de maré em ${port.name}, ${port.state} para a data atual apresentam uma amplitude de ${amplitude.toFixed(2)}m sob a influência da ${moonText}. ${highInfo} ${lowInfo} Este cenário de ${season} é característico da região, ${tideStrengthCommercial} ${seaInfo}${solunarInfo}${fishingInfo}`;
+    baseText = `${abertura} A amplitude do dia é de ${amplitudeStr} m, sob a influência da ${moonText}. Este cenário de ${season} é característico da região, ${tideStrengthCommercial} ${seaInfo}${solunarInfo}${fishingInfo}`;
   } else {
-    baseText = `Confira as condições para a praia de ${port.name} (${port.state}) durante ${season === 'Primavera' ? 'a' : 'o'} ${season.toLowerCase()}. Hoje, com a ${moonText}, a amplitude da maré é de ${amplitude.toFixed(2)} metros. ${highInfo} ${lowInfo} ${tideStrengthBeach} ${seaInfo}${solunarInfo}${fishingInfo}`;
+    baseText = `${abertura} Com a ${moonText}, a amplitude da maré é de ${amplitudeStr} m. ${tideStrengthBeach} ${seaInfo}${solunarInfo}${fishingInfo}`;
   }
 
   return baseText;

@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { getPostCards } from '@/lib/blog';
+import { getHomePostCards } from '@/lib/blog';
 
 export default function RecentBlogPosts() {
-  const latestPosts = getPostCards(0, 3);
+  const latestPosts = getHomePostCards(3);
 
   if (latestPosts.length === 0) return null;
 

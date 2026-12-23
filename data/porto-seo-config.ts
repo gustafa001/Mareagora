@@ -6,6 +6,7 @@ export type HighlightType = 'piscinas-naturais' | 'amplitude';
 
 export interface PortoSEOConfig {
   seoName?: string; // opcional — nome usado no <title>/H1 quando difere do nome oficial do porto (ex.: busca por "Maceió", não "Porto de Maceió")
+  titleName?: string; // só no <title> e no H1, quando o lugar tem um apelido muito buscado
   titleSuffix: string;
   description: string;
   keywords: string[];
@@ -38,7 +39,7 @@ export const portosConfig: Record<string, PortoSEOConfig> = {
 
   'porto-de-santos': {
     seoName: 'Santos', // busca real é "tábua de maré santos", não "Porto de ..."
-    titleSuffix: 'Horários e Coeficientes Oficiais',
+    titleSuffix: 'Maré Alta e Baixa Hoje',
     description: 'Tábua de marés do Porto de Santos para hoje e 2026. Horários de maré alta e baixa, coeficientes oficiais da Marinha do Brasil para operações portuárias, pesca e navegação no estuário.',
     keywords: ['maré santos hoje', 'tabua maré santos 2026', 'maré alta santos', 'porto de santos maré', 'horário maré santos', 'maré gonzaga', 'maré porto santos'],
     praias: ['Gonzaga', 'José Menino', 'Embaré', 'Aparecida', 'Ponta da Praia'],
@@ -448,9 +449,10 @@ export const portosConfig: Record<string, PortoSEOConfig> = {
   // Consultas reais: "tabua de mare salinopolis", "mare salinopolis", "tábua de maré salinópolis".
   'fundeadouro-de-salinopolis': {
     seoName: 'Salinópolis',
-    titleSuffix: 'Horários de Hoje',
+    titleName: 'Salinópolis (Salinas)', // "tábua de maré salinas": ~2 mil impressões em 3 meses
+    titleSuffix: 'Maré Hoje',
     description: 'Tábua de marés de Salinópolis (PA) hoje e 2026: maré alta e baixa e coeficiente para Atalaia, Maçarico e Farol Velho. Dados da Marinha do Brasil.',
-    keywords: ['tábua de maré salinópolis', 'tabua de mare salinopolis', 'maré salinópolis hoje', 'tabua de mares salinopolis', 'maré atalaia salinópolis'],
+    keywords: ['tábua de maré salinópolis', 'tabua de mare salinopolis', 'maré salinópolis hoje', 'tábua de maré salinas', 'preamar salinas hoje', 'tabua de mares salinopolis', 'maré atalaia salinópolis'],
     praias: ['Atalaia', 'Maçarico', 'Farol Velho', 'Corvina'],
     category: 'turismo',
     portoVizinhos: ['ilha-do-mosqueiro'],
@@ -661,7 +663,7 @@ export const portosConfig: Record<string, PortoSEOConfig> = {
   },
 
   'praia-do-forte': {
-    titleSuffix: 'Piscinas Naturais',
+    titleSuffix: 'Maré Alta e Baixa Hoje',
     description: 'Tábua de marés de Praia do Forte (Mata de São João, BA) para hoje e 2026. Horários de maré alta e baixa para as piscinas naturais, o banho de mar e os passeios no Litoral Norte da Bahia.',
     keywords: ['maré praia do forte', 'tábua de maré praia do forte', 'tabua de mare praia do forte bahia', 'maré praia do forte hoje', 'maré baixa praia do forte', 'piscinas naturais praia do forte maré'],
     praias: ['Praia do Forte', 'Papa Gente'],

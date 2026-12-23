@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
 import readingTime from 'reading-time';
-import { Port } from './ports';
+import { PORTS, type Port } from './ports';
 
 const BLOG_DIR = path.join(process.cwd(), 'content', 'blog');
 
@@ -77,6 +77,19 @@ export function getPostIndex(): Omit<PostBase, 'content'>[] {
 /** Cards dos posts de `start` (inclusive) a `end` (exclusive), do mais novo ao mais antigo. */
 export function getPostCards(start: number, end: number): PostCard[] {
   return loadPosts().slice(start, end).map(toCard);
+}
+
+/**
+ * Posts para a home. Ficam de fora os que têm o mesmo slug de um porto: disputam a busca
+ * "tábua de maré <cidade>" com a página de maré, e o link da home reforçava o artigo.
+ * Também saem os noindex e os em inglês.
+ */
+export function getHomePostCards(limit: number): PostCard[] {
+  const portSlugs = new Set(PORTS.map((p) => p.slug));
+  return loadPosts()
+    .filter((p) => !p.noindex && !p.slug.startsWith('en-') && !portSlugs.has(p.slug))
+    .slice(0, limit)
+    .map(toCard);
 }
 
 export function getPost(slug: string): BlogPost | null {

@@ -229,7 +229,7 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
 
           <div className="flex flex-col gap-2 items-center px-2 text-center pt-12 md:pt-0">
             <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-5xl font-extrabold font-syne leading-tight max-w-4xl text-white drop-shadow-md">
-              Tábua de Maré {seoName} — {anosPorExtenso(ano, proximoAno)}
+              Tábua de Maré {config?.titleName ?? seoName} Hoje — {anosPorExtenso(ano, proximoAno)}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300/85 font-normal leading-relaxed max-w-2xl px-2">
               Dados oficiais da Marinha do Brasil (DHN)

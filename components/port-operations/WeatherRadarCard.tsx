@@ -226,7 +226,8 @@ export default function WeatherRadarCard({ lat, lon }: Props) {
           className="grayscale-[20%] brightness-[90%] contrast-[110%]"
           title="Radar de Chuva em Tempo Real"
           loading="lazy"
-        />        {/* Botão mobile de tela cheia (dentro do radar) */}
+        />
+        {/* Botão mobile de tela cheia (dentro do radar) */}
         <button
           onClick={handleFullscreen}
           className="absolute bottom-4 right-3 md:hidden px-3 py-1.5 bg-black/60 backdrop-blur-md rounded-xl text-[11px] font-bold text-white border border-white/20 flex items-center gap-1.5 active:scale-95 transition-all"

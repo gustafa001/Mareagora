@@ -40,10 +40,6 @@ export default function WindRadarCard({ lat, lon }: WindRadarCardProps) {
           className="grayscale-[20%] brightness-[90%] contrast-[110%]"
           title={s.windRadarFrameTitle}
         />
-        
-        <div className="absolute top-3 right-3 px-2 py-1 bg-black/50 backdrop-blur-md rounded-lg text-[9px] text-cyan-400 font-bold uppercase tracking-widest pointer-events-none border border-cyan-500/20">
-          Live Wind
-        </div>
       </div>
       
       <div className="mt-4 flex items-center justify-between text-[10px]">

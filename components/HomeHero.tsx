@@ -14,6 +14,7 @@ import { useRecentPorts } from '@/hooks/useRecentPorts';
 import { useFavoritePorts } from '@/hooks/useFavoritePorts';
 import type { HomeConditions } from '@/lib/homeConditions';
 import AvisoProximoAno from '@/components/AvisoProximoAno';
+import RetomarPraia from '@/components/RetomarPraia';
 
 type SearchResult = { type: 'br'; port: Port };
 
@@ -66,14 +67,17 @@ export default function HomeHero({ todayDate, todayEvents = [], referenceTideDat
 
   // Último porto visitado (localStorage) — leva quem volta direto ao que já usa.
   const { recentSlugs } = useRecentPorts();
-  const lastPort = recentSlugs.length ? getPortBySlug(recentSlugs[0]) : null;
+  const lastPort = recentSlugs.map(slug => getPortBySlug(slug)).find((p): p is Port => !!p) ?? null;
 
   // Favoritos (localStorage) — aparecem só depois de montar no cliente.
   const { favoriteSlugs } = useFavoritePorts();
   const favoritePorts = favoriteSlugs
     .map(slug => getPortBySlug(slug))
     .filter((p): p is Port => !!p);
-  const favoriteEvents = usePortsTideEvents(favoritePorts);
+  // Cartão do topo: o primeiro favorito ou, sem favoritos, a última praia vista.
+  const retomar = favoritePorts[0] ?? lastPort;
+  const outrosFavoritos = favoritePorts.slice(1);
+  const favoriteEvents = usePortsTideEvents(retomar ? [retomar, ...outrosFavoritos] : []);
 
   // ── Gauge de maré ao vivo (porto de referência: Santos) ──
   // liveNow só existe depois de montar no cliente (pós-hidratação) — evita
@@ -201,6 +205,13 @@ export default function HomeHero({ todayDate, todayEvents = [], referenceTideDat
             </div>
           )}
         </div>
+
+        <RetomarPraia
+          port={retomar}
+          favorito={favoritePorts.length > 0}
+          eventos={retomar ? favoriteEvents[retomar.slug] : undefined}
+          agora={liveNow}
+        />
 
         {/* Gauge de maré ao vivo — porto de referência: Santos (clicável) */}
         {referencePort && (
@@ -349,24 +360,15 @@ export default function HomeHero({ todayDate, todayEvents = [], referenceTideDat
           )}
         </div>
 
-        {/* Retomar + atalhos — <Link> de verdade (o Google segue; botão com onClick não) */}
+        {/* Atalhos — <Link> de verdade (o Google segue; botão com onClick não) */}
         <div className="mb-8">
-          {lastPort && (
-            <Link
-              href={`/mare/${getStateSlug(lastPort.state)}/${lastPort.slug}`}
-              className="mb-4 flex items-center justify-between rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-4 py-3 text-white text-sm font-semibold hover:bg-cyan-500/20 transition-all"
-            >
-              <span>Voltar para {lastPort.cityName || lastPort.name}</span>
-              <span className="text-cyan-300">→</span>
-            </Link>
-          )}
-          {favoritePorts.length > 0 && (
+          {outrosFavoritos.length > 0 && (
             <div className="mb-6">
               <p className="text-slate-400 text-xs uppercase tracking-widest font-semibold mb-4 pl-2">
-                ★ Meus locais
+                ★ Meus outros locais
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {favoritePorts.map((port) => {
+                {outrosFavoritos.map((port) => {
                   const eventos = favoriteEvents[port.slug];
                   const t = liveNow && eventos ? getTideNow(eventos, liveNow, port.utcOffsetMin) : null;
                   return (

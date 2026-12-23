@@ -83,6 +83,11 @@ async function networkFirst(request, offlineFallback) {
   } catch {
     const cached = await caches.match(request);
     if (cached) return cached;
+    // App instalado abre em "/?app=1": sem internet, usa a home guardada como "/".
+    if (new URL(request.url).pathname === '/') {
+      const home = await caches.match('/');
+      if (home) return home;
+    }
     if (offlineFallback) return caches.match(offlineFallback);
     return Response.error();
   }

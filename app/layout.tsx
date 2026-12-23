@@ -64,7 +64,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt-BR" className={`${manrope.variable} ${dmSans.variable} ${firaCode.variable} ${firaSans.variable}`}>
+    // suppressHydrationWarning: a home marca data-retomar aqui antes da hidratação (RetomarPraia).
+    <html lang="pt-BR" suppressHydrationWarning className={`${manrope.variable} ${dmSans.variable} ${firaCode.variable} ${firaSans.variable}`}>
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="Content-Type" content="text/html; charset=utf-8" />

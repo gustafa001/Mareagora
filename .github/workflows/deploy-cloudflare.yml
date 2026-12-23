@@ -4,14 +4,14 @@ name: Deploy Cloudflare
 # - a cada merge na main: publica a versão nova;
 # - todo dia às 00:05 de Brasília (03:05 UTC): reconstrói para virar o "hoje"
 #   (maré hoje/amanhã/semana, lua, coeficiente, condições do mar no HTML).
-#   O GitHub pode atrasar agendamentos em alguns minutos em horários de pico.
+#   Quem dispara na hora é o worker mareagora-deploy-diario (cloudflare/deploy-diario).
+#   O agendamento abaixo é reserva: em dez/2026 o GitHub começava 6 a 9 horas atrasado.
 # - "Run workflow" na aba Actions publica na hora, se precisar.
 on:
   push:
     branches: [main]
   schedule:
-    # O agendamento do GitHub pode atrasar ou pular horários cheios. Três tentativas
-    # (00:05, 00:50 e 01:40 de Brasília) garantem a virada do dia; redeploy é inofensivo.
+    # Reserva do worker. Redeploy é inofensivo e ainda atualiza ondas e vento pela manhã.
     - cron: '5 3 * * *'
     - cron: '50 3 * * *'
     - cron: '40 4 * * *'

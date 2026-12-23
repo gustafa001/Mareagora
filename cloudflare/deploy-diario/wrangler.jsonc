@@ -1,0 +1,11 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Worker à parte do site: só dispara o deploy diário (ver worker.ts).
+  "name": "mareagora-deploy-diario",
+  "main": "worker.ts",
+  "compatibility_date": "2025-05-05",
+  "workers_dev": false,
+  // Horário UTC: 00:05, 00:20 e 00:50 de Brasília. As duas últimas só agem se a anterior falhou.
+  "triggers": { "crons": ["5,20,50 3 * * *"] },
+  "observability": { "enabled": true }
+}

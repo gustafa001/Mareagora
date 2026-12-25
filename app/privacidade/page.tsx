@@ -284,6 +284,13 @@ export default function PrivacidadePage() {
           </Block>
         </div>
 
+        <p className="mt-10 text-center text-sm text-slate-400">
+          Veja também:{" "}
+          <Link href="/termos" className="text-blue-400 underline">Termos de Uso</Link>
+          {" · "}
+          <Link href="/cookies" className="text-blue-400 underline">Política de Cookies</Link>
+        </p>
+
         <div className="mt-14 text-center">
           <Link
             href="/"

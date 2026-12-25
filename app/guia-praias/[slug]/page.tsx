@@ -219,7 +219,9 @@ export default function PraiaPagina({ params }: { params: { slug: string } }) {
           <Faq items={faqItems} />
 
           {/* 15. Conteúdo relacionado */}
-          <ConteudoRelacionado nome={praia.nome} uf={praia.uf} portoSlug={praia.porto.slug} />
+          {/* "Tábua de marés completa de <praia>" vai para a tábua da própria praia quando ela existe;
+              o cartão de maré acima continua mostrando e linkando a estação de referência. */}
+          <ConteudoRelacionado nome={praia.nome} uf={praia.uf} portoSlug={getPortBySlug(praia.slug) ? praia.slug : praia.porto.slug} />
         </div>
 
         {/* Sidebar */}

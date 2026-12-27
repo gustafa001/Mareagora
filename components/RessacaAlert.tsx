@@ -24,6 +24,9 @@ interface RessacaAlertProps {
   hourlyToday?: HourlySwellEntry[];
   loading?: boolean;
   error?: string | null;
+  /** true quando mostra a previsão salva no build, não a buscada agora. */
+  stale?: boolean;
+  onRetry?: () => void;
 }
 
 const WEEKDAYS_ABBR = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -115,6 +118,18 @@ function BarChart({ forecast }: { forecast: RessacaForecastDay[] }) {
   );
 }
 
+function RetryButton({ onRetry }: { onRetry: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onRetry}
+      className="self-start min-h-[44px] rounded-xl border border-white/15 bg-white/5 px-4 text-sm font-bold text-white hover:bg-white/10"
+    >
+      Tentar de novo
+    </button>
+  );
+}
+
 export default function RessacaAlert({
   swellHeight,
   swellPeriod,
@@ -124,6 +139,8 @@ export default function RessacaAlert({
   hourlyToday = [],
   loading,
   error,
+  stale = false,
+  onRetry,
 }: RessacaAlertProps) {
   if (loading) {
     return (
@@ -135,11 +152,19 @@ export default function RessacaAlert({
     );
   }
 
-  if (error) {
+  // Falhou e não há previsão salva: mantém o título, para o card não "sumir".
+  if (error && !stale) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-[#0d1526]/90 backdrop-blur-xl p-5 text-sm text-slate-400">
-        {error} Tente novamente em instantes.
-      </div>
+      <section className="rounded-2xl border border-white/10 bg-[#0d1526]/90 backdrop-blur-xl p-5 flex flex-col gap-3">
+        <header className="flex items-center gap-2.5">
+          <Waves className="w-5 h-5 text-blue-400" />
+          <h3 className="text-xs font-black uppercase tracking-widest text-slate-300 font-syne">
+            Previsão de Ressaca
+          </h3>
+        </header>
+        <p className="text-sm text-slate-300">{error}</p>
+        {onRetry && <RetryButton onRetry={onRetry} />}
+      </section>
     );
   }
 
@@ -223,7 +248,9 @@ export default function RessacaAlert({
 
       {/* Tendência e Melhor Janela */}
       <div className="flex flex-wrap gap-x-4 gap-y-1">
-        <span className="text-xs text-slate-400 font-semibold">{trend.label}</span>
+        {forecast.length > 1 && forecast[0].swellHeightMax !== null && (
+          <span className="text-xs text-slate-400 font-semibold">{trend.label}</span>
+        )}
         {bestWindow && (
           <span className="text-xs text-slate-400 font-semibold">⏱ Melhor janela: {bestWindow}</span>
         )}
@@ -255,8 +282,17 @@ export default function RessacaAlert({
         </div>
       )}
 
+      {stale && error && (
+        <div className="flex flex-col gap-2">
+          <p className="text-xs text-slate-300">
+            Não foi possível atualizar agora. Mostrando a última previsão salva no site.
+          </p>
+          {onRetry && <RetryButton onRetry={onRetry} />}
+        </div>
+      )}
+
       <p className="text-[10px] text-slate-500">
-        Fonte: Open-Meteo (modelo GFS Wave) · atualizado a cada hora
+        Fonte: Open-Meteo (modelo GFS Wave) · {stale ? 'última previsão salva' : 'atualizado a cada hora'}
       </p>
     </section>
   );

@@ -42,6 +42,7 @@ import { ClientOnly } from '@/components/ClientOnly';
 import { exportTidePdf } from '@/lib/exportTidePdf';
 import { WEEKDAYS, MONTHS, buildMonthRows } from '@/lib/monthlyTideCalc';
 import type { MarineHourly, WindHourly } from '@/lib/seo/sea-conditions';
+import type { SwellSnapshot } from '@/lib/seaConditions';
 
 /** Minutos desde 00:00 de um horário "HH:MM". */
 function timeToMinutes(hora: string): number {
@@ -79,17 +80,19 @@ interface PortPageContentProps {
    */
   initialMarineHourly?: MarineHourly | null;
   initialWindHourly?: WindHourly | null;
+  /** Swell do build diário: o card de ressaca usa até a Open-Meteo responder. */
+  initialSwell?: SwellSnapshot | null;
   highlight?: React.ReactNode;
 }
 
-export default function PortPageContent({ slug, portDescription, blogPosts, blogStrategy, todayStr, tideData, anosDisponiveis, initialMarineHourly, initialWindHourly, highlight }: PortPageContentProps) {
+export default function PortPageContent({ slug, portDescription, blogPosts, blogStrategy, todayStr, tideData, anosDisponiveis, initialMarineHourly, initialWindHourly, initialSwell, highlight }: PortPageContentProps) {
   const port = getPortBySlug(slug);
   if (!port) notFound();
 
   const seoName = port.cityName;
   const utcOffsetMin = port.utcOffsetMin ?? BRT_OFFSET_MIN;
 
-  const { waveHeight, windSpeed, swellHeight, swellPeriod, swellDirection, forecast: swellForecast, hourlyToday, loading: seaLoading, error: seaError } = useSeaConditions(port.lat, port.lon);
+  const { waveHeight, windSpeed, swellHeight, swellPeriod, swellDirection, forecast: swellForecast, hourlyToday, loading: seaLoading, error: seaError, stale: seaStale, retry: retrySea } = useSeaConditions(port.lat, port.lon, initialSwell);
 
   // registra o porto como "visto recentemente" pro menu de navegação
   const { addRecentPort } = useRecentPorts();
@@ -437,6 +440,8 @@ export default function PortPageContent({ slug, portDescription, blogPosts, blog
               hourlyToday={hourlyToday}
               loading={seaLoading}
               error={seaError}
+              stale={seaStale}
+              onRetry={retrySea}
             />
 
             {/* AdSense Pós-Ressaca — usuário já engajado com o gráfico, retângulo elegível a vídeo */}

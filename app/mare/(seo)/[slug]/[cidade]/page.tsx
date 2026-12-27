@@ -289,6 +289,7 @@ export default async function PortPage({ params }: { params: { slug: string, cid
         // fetch no primeiro render do cliente (ver PortPageContent.tsx).
         initialMarineHourly={seaData?.marineHourly ?? null}
         initialWindHourly={seaData?.windHourly ?? null}
+        initialSwell={seaData?.swellSnapshot ?? null}
         highlight={config?.highlight ? (
           <TideHighlight
             port={port}

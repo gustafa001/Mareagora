@@ -1,5 +1,6 @@
 import { degToCompass } from '@/lib/tideUtils';
 import { marineLatLon } from '@/lib/marineCoords';
+import type { SwellSnapshot } from '@/lib/seaConditions';
 
 export interface MarineHourly {
   time: string[];
@@ -39,13 +40,14 @@ export async function getSeaConditionsSummary(
   lat: number,
   lon: number,
   _revalidateSeconds: number
-): Promise<{ summary: SeaConditionsSummary; marineHourly: MarineHourly; windHourly: WindHourly } | null> {
+): Promise<{ summary: SeaConditionsSummary; marineHourly: MarineHourly; windHourly: WindHourly; swellSnapshot: SwellSnapshot | null } | null> {
   const tz = 'America%2FSao_Paulo';
 
   const marineUrl =
     `https://marine-api.open-meteo.com/v1/marine` +
     `?${marineLatLon(lat, lon)}` +
-    `&hourly=wave_height,wave_period,wave_direction` +
+    `&hourly=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,swell_wave_direction` +
+    `&daily=swell_wave_height_max,swell_wave_period_max,swell_wave_direction_dominant` +
     `&forecast_days=7&timezone=${tz}`;
 
   const windUrl =
@@ -68,18 +70,48 @@ export async function getSeaConditionsSummary(
     const marineJson = await marineRes.json();
     const windJson = await windRes.json();
 
-    const marineHourly: MarineHourly | undefined = marineJson?.hourly;
+    const h = marineJson?.hourly;
     const windHourly: WindHourly | undefined = windJson?.hourly;
-    if (!marineHourly || !windHourly) return null;
+    if (!h || !windHourly) return null;
+
+    // Só os campos dos gráficos: o swell vai à parte (swellSnapshot), para não
+    // engordar o HTML repetindo a semana inteira.
+    const marineHourly: MarineHourly = {
+      time: h.time,
+      wave_height: h.wave_height,
+      wave_period: h.wave_period,
+      wave_direction: h.wave_direction,
+    };
 
     const summary = buildTodaySummary(marineHourly, windHourly);
     if (!summary) return null;
 
-    return { summary, marineHourly, windHourly };
+    return { summary, marineHourly, windHourly, swellSnapshot: buildSwellSnapshot(marineJson) };
   } catch (err) {
     console.error('[getSeaConditionsSummary] Erro ao buscar dados:', err);
     return null;
   }
+}
+
+/**
+ * Reserva do card de ressaca: 48h horárias (cobre um atraso no deploy diário)
+ * + máximas diárias. O card mostra isto até a Open-Meteo responder.
+ */
+function buildSwellSnapshot(json: Partial<SwellSnapshot> | null): SwellSnapshot | null {
+  const h = json?.hourly;
+  if (!h?.time?.length || !json?.daily?.time?.length) return null;
+  if (!h.swell_wave_height?.some((v: unknown) => typeof v === 'number')) return null;
+  const cut = <T,>(arr: T[] | undefined): T[] => (arr ?? []).slice(0, 48);
+  return {
+    hourly: {
+      time: cut<string>(h.time),
+      wave_height: cut(h.wave_height),
+      swell_wave_height: cut(h.swell_wave_height),
+      swell_wave_period: cut(h.swell_wave_period),
+      swell_wave_direction: cut(h.swell_wave_direction),
+    },
+    daily: json.daily,
+  };
 }
 
 /**

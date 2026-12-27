@@ -36,6 +36,23 @@ export interface SeaConditionsData {
   hourlyToday: HourlySwellEntry[];
 }
 
+/** Recorte da resposta da Marine API salvo no build diário (reserva do card). */
+export interface SwellSnapshot {
+  hourly: {
+    time: string[];
+    wave_height: (number | null)[];
+    swell_wave_height: (number | null)[];
+    swell_wave_period: (number | null)[];
+    swell_wave_direction: (number | null)[];
+  };
+  daily: {
+    time: string[];
+    swell_wave_height_max?: (number | null)[];
+    swell_wave_period_max?: (number | null)[];
+    swell_wave_direction_dominant?: (number | null)[];
+  };
+}
+
 const EMPTY: SeaConditionsData = {
   waveHeight: null,
   windSpeed: null,
@@ -96,6 +113,43 @@ function parseResponses(jsonWave: any, jsonWind: any): SeaConditionsData {
     forecast,
     hourlyToday,
   };
+}
+
+/**
+ * Converte a reserva do build no formato do card, para o momento da visita.
+ * Retorna null se ela não cobre o dia de hoje (deploy parado há dias): é
+ * melhor não mostrar nada do que mostrar um dia antigo como se fosse hoje.
+ */
+export function parseSwellSnapshot(snapshot: SwellSnapshot | null | undefined): SeaConditionsData | null {
+  if (!snapshot) return null;
+  const data = parseResponses(snapshot, null);
+  if (data.hourlyToday.length === 0) return null;
+  const todayStr = new Date().toLocaleDateString('en-CA');
+  return { ...data, forecast: data.forecast.filter((d) => d.date >= todayStr) };
+}
+
+/** Só ondas/swell (Marine API). Lança erro se a resposta não servir. */
+export async function fetchSwellConditions(
+  lat: number,
+  lon: number,
+  signal?: AbortSignal
+): Promise<SeaConditionsData> {
+  const res = await fetch(buildUrls(lat, lon).marineUrl, { signal });
+  if (!res.ok) throw new Error(`Open-Meteo Marine API retornou ${res.status}`);
+  const json = await res.json();
+  if (!json?.hourly?.time?.length) throw new Error('Open-Meteo Marine API sem dados horários');
+  return parseResponses(json, null);
+}
+
+/** Só o vento atual. */
+export async function fetchCurrentWind(
+  lat: number,
+  lon: number,
+  signal?: AbortSignal
+): Promise<number | null> {
+  const res = await fetch(buildUrls(lat, lon).windUrl, { signal });
+  if (!res.ok) throw new Error(`Open-Meteo retornou ${res.status}`);
+  return (await res.json())?.current?.wind_speed_10m ?? null;
 }
 
 /**

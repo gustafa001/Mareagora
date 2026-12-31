@@ -132,7 +132,8 @@ export default function NavBar({ className = '' }: NavBarProps) {
       (pos) => {
         const nearest = getNearestPort(pos.coords.latitude, pos.coords.longitude);
         setIsGeolocationLoading(false);
-        goToPort(nearest);
+        addRecentPort(nearest.slug);
+        window.location.assign(portHref(nearest));
       },
       (error) => {
         console.error('Geolocation error:', error);

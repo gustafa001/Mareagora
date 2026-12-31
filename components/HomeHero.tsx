@@ -160,7 +160,7 @@ export default function HomeHero({ todayDate, todayEvents = [], referenceTideDat
       (pos) => {
         const nearest = getNearestPort(pos.coords.latitude, pos.coords.longitude);
         setIsGeolocationLoading(false);
-        router.push(`/mare/${getStateSlug(nearest.state)}/${nearest.slug}`);
+        window.location.assign(`/mare/${getStateSlug(nearest.state)}/${nearest.slug}`);
       },
       (error) => {
         console.error('Geolocation error:', error);

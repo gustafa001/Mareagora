@@ -2,7 +2,7 @@
 // MaréAgora — Service Worker (PWA)
 // ═══════════════════════════════════════════════
 
-const CACHE = 'mareagora-v4'; // bump de versão força limpeza do cache antigo
+const CACHE = 'mareagora-v5'; // bump de versão força limpeza do cache antigo
 const PRECACHE_ASSETS = [
   '/',
   '/offline.html',
@@ -77,8 +77,10 @@ self.addEventListener('fetch', (e) => {
 async function networkFirst(request, offlineFallback) {
   try {
     const res = await fetch(request);
-    const clone = res.clone();
-    caches.open(CACHE).then((c) => c.put(request, clone));
+    if (res.ok) {
+      const clone = res.clone();
+      caches.open(CACHE).then((c) => c.put(request, clone));
+    }
     return res;
   } catch {
     const cached = await caches.match(request);
@@ -93,11 +95,13 @@ async function cacheFirst(request) {
   if (cached) return cached;
   try {
     const res = await fetch(request);
-    const clone = res.clone();
-    caches.open(CACHE).then((c) => c.put(request, clone));
+    if (res.ok) {
+      const clone = res.clone();
+      caches.open(CACHE).then((c) => c.put(request, clone));
+    }
     return res;
   } catch {
-    return caches.match('/offline.html');
+    return Response.error();
   }
 }
 
